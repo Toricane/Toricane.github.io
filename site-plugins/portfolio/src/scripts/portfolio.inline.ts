@@ -1,3 +1,5 @@
+import { mountHarbour } from "../harbour"
+import { matchesCollectionText } from "../collectionSearch"
 import { imageVariant } from "../imageVariant"
 import { adjacentEntry, collectionUrl, readCollectionState } from "../collectionState"
 import { initializeTheme, type Theme } from "../theme"
@@ -89,6 +91,15 @@ function wireReel(root: ParentNode = document) {
     const next = host?.querySelector<HTMLButtonElement>("[data-reel-next]")
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
     const move = (direction: number) => {
+      if (viewport.hasAttribute("data-reel-autoplay")) {
+        const last = viewport.scrollWidth - viewport.clientWidth
+        const target = viewport.scrollLeft + direction * viewport.clientWidth
+        viewport.scrollTo({
+          left: target < -1 ? last : target > last + 1 ? 0 : target,
+          behavior: motion.matches ? "auto" : "smooth",
+        })
+        return
+      }
       viewport.scrollBy({
         left: direction * viewport.clientWidth * 0.78,
         behavior: motion.matches ? "auto" : "smooth",
@@ -677,7 +688,7 @@ function itemMatchesFilters(
     if (!tags.some((tag) => itemTags.includes(tag))) return false
   }
 
-  if (query && !fuzzyMatch(item.dataset.filterText || "", query)) return false
+  if (query && !matchesCollectionText(item.dataset.filterText || "", query)) return false
 
   return true
 }
@@ -2987,8 +2998,66 @@ function wireThemeControls() {
   })
 }
 
+function wireStoryGuide() {
+  const guide = document.querySelector<HTMLElement>(".story-guide")
+  if (!guide || !guide.hidden) return
+  const chapters = [...document.querySelectorAll<HTMLElement>(".story-book > .home-chapter")]
+  if (chapters.length < 2) return
+  const menu = guide.querySelector("details")!
+  const list = menu.querySelector("div")!
+  const current = menu.querySelector("strong")!
+  const [previous, next] = guide.querySelectorAll<HTMLAnchorElement>(":scope > a")
+  const links = chapters.map((chapter) => {
+    const link = document.createElement("a")
+    link.href = "#" + chapter.id
+    link.textContent = chapter.querySelector("h2")!.textContent
+    list.append(link)
+    return link
+  })
+  const sync = () => {
+    const i = Math.max(
+      0,
+      chapters.filter((chapter) => chapter.getBoundingClientRect().top <= innerHeight * 0.42)
+        .length - 1,
+    )
+    current.textContent = links[i].textContent
+    links.forEach((link, index) => {
+      if (index === i) link.setAttribute("aria-current", "location")
+      else link.removeAttribute("aria-current")
+    })
+    previous.href = i ? links[i - 1].hash : "#selected-projects"
+    next.href = i + 1 < links.length ? links[i + 1].hash : "#about"
+    previous.setAttribute("aria-label", i ? "Previous chapter" : "Selected projects")
+    next.setAttribute("aria-label", i + 1 < links.length ? "Next chapter" : "Back to About")
+  }
+  const close = (event: Event) => {
+    if (!(event.target as Element).closest(".story-guide summary")) menu.open = false
+  }
+  const escape = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && menu.open) {
+      menu.open = false
+      menu.querySelector("summary")!.focus()
+    }
+  }
+  const observer = new IntersectionObserver(sync, { rootMargin: "-35% 0px -55% 0px" })
+  guide.hidden = false
+  chapters.forEach((chapter) => observer.observe(chapter))
+  sync()
+  document.addEventListener("click", close)
+  document.addEventListener("keydown", escape)
+  ;(window as CleanupWindow).addCleanup?.(() => {
+    observer.disconnect()
+    document.removeEventListener("click", close)
+    document.removeEventListener("keydown", escape)
+    guide.hidden = true
+    list.replaceChildren()
+  })
+}
 function initializePortfolio() {
+  wireStoryGuide()
   wireThemeControls()
+  const disposeScene = mountHarbour()
+  if (disposeScene) (window as CleanupWindow).addCleanup?.(disposeScene)
   // Fresh page render from SPA clears modal chrome; reset stack.
   if (!document.querySelector("[data-portfolio-modal]:not([hidden])")) {
     modalStack.length = 0

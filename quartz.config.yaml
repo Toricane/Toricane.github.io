@@ -29,7 +29,7 @@ configuration:
         weights: [400]
     colors:
       lightMode:
-        light: "#f5f3ee"
+        light: "#f8f5ec"
         lightgray: "#c8cfd2"
         gray: "#687785"
         darkgray: "#344451"
@@ -39,12 +39,12 @@ configuration:
         highlight: rgba(210, 135, 70, 0.09)
         textHighlight: rgba(210, 135, 70, 0.18)
       darkMode:
-        light: "#0f161e"
+        light: "#0c1321"
         lightgray: "#2a3947"
         gray: "#647586"
-        darkgray: "#e7edf3"
-        dark: "#e7edf3"
-        secondary: "#d58a4b"
+        darkgray: "#f6f5f0"
+        dark: "#f6f5f0"
+        secondary: "#ff9959"
         tertiary: "#f0bc86"
         highlight: rgba(213, 138, 75, 0.12)
         textHighlight: rgba(240, 188, 134, 0.28)

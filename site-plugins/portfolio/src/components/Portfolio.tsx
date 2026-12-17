@@ -1,3 +1,4 @@
+import { HarbourTitle, HarbourMap } from "./Harbour"
 import type {
   QuartzComponent,
   QuartzComponentConstructor,
@@ -92,6 +93,7 @@ function primaryNavLinks(slug: string) {
   const active = sections.find((section) => slug.startsWith(section))
   return (
     <>
+      <a href="/#about">About</a>
       {sections.map((section) => (
         <a href={sectionHref(section)} aria-current={active === section ? "page" : undefined}>
           {section}
@@ -1188,12 +1190,7 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
   return (
     <main class="portfolio-collection" data-portfolio-collection={section} data-view="gallery">
       <div class="portfolio-heading">
-        <div>
-          <p data-collection-count>
-            <span data-collection-count-visible>{items.length}</span>
-            {" of "}
-            {items.length} entries
-          </p>
+        <div class="collection-horizon">
           <h1>{title}</h1>
           {visits && (
             <p class="portfolio-collection__visits" data-portfolio-collection-visits>
@@ -1201,6 +1198,11 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
             </p>
           )}
         </div>
+        <p data-collection-count>
+          <span data-collection-count-visible>{items.length}</span>
+          {" of "}
+          {items.length} entries
+        </p>
         <div class="portfolio-heading__actions">
           <div class="portfolio-heading__toggles">
             <div
@@ -1405,6 +1407,9 @@ function PhotoCoverflow({ allFiles }: { allFiles: PortfolioFile[] }) {
                   {...(index === 0 ? { fetchpriority: "high" as const } : {})}
                 />
                 <figcaption>
+                  <span class="print-number" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")} / {String(photos.length).padStart(2, "0")}
+                  </span>
                   <span>{caption}</span>
                   {photo.link && <span class="home-photo-reel__story">View story ↗</span>}
                 </figcaption>
@@ -1802,18 +1807,27 @@ function Home(props: QuartzComponentProps) {
     <main class="portfolio-home">
       <div class="portfolio-home-section portfolio-home-shell">
         <section class="portfolio-home-copy">
-          <h1>
-            Prajwal Prashanth
-            <span class="portfolio-name-dot" aria-hidden="true">
-              .
-            </span>
-          </h1>
-          <div class="portfolio-home-markdown">{homeJsx(intro)}</div>
-          <div class="home-hero-actions">
-            <a class="home-primary-link" href="#selected-projects">
-              Explore my work <span aria-hidden="true">↓</span>
-            </a>
-            <ResumeLink children="View resume ↗" />
+          <div class="harbour-location">
+            <svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M4 0h8v2h2v2h2v6h-2v2h-2v2h-2v2H9v2H7v-2H6v-2H4v-2H2v-2H0V4h2V2h2zM6 4v1H5v4h1v1h4V9h1V5h-1V4z"
+              />
+            </svg>
+            Vancouver, BC
+          </div>
+          <HarbourTitle />
+          <div class="portfolio-home-markdown">
+            {homeJsx(intro.filter((node) => node.tagName !== "ul"))}
+          </div>
+        </section>
+        <HarbourMap awards={sectionHref("awards")} />
+      </div>
+      <section class="home-brief" id="about" aria-labelledby="about-title">
+        <div>
+          <h2 id="about-title">About me</h2>
+          <div class="portfolio-home-markdown">
+            {homeJsx(intro.filter((node) => node.tagName === "ul"))}
           </div>
           <nav class="portfolio-section-links" aria-label="Portfolio sections">
             {sections.map((section) => (
@@ -1828,18 +1842,31 @@ function Home(props: QuartzComponentProps) {
               </a>
             ))}
           </nav>
-        </section>
+        </div>
         <PhotoCoverflow allFiles={props.allFiles} />
-      </div>
+      </section>
       <HomeProjects allFiles={props.allFiles} />
-      {chapters.map((chapter, index) => (
-        <HomeChapter
-          {...chapter}
-          index={index}
-          allFiles={props.allFiles}
-          additionalProjects={additionalProjects}
-        />
-      ))}
+      <div class="story-book">
+        <nav class="story-guide" hidden aria-label="Story navigation">
+          <details>
+            <summary>
+              <span>Stories</span>
+              <strong /> <span aria-hidden="true">⌄</span>
+            </summary>
+            <div />
+          </details>
+          <a aria-label="Previous chapter">↑</a>
+          <a aria-label="Next chapter">↓</a>
+        </nav>
+        {chapters.map((chapter, index) => (
+          <HomeChapter
+            {...chapter}
+            index={index}
+            allFiles={props.allFiles}
+            additionalProjects={additionalProjects}
+          />
+        ))}
+      </div>
       <Newsletter post={newsletter} />
       <script
         type="application/ld+json"
@@ -1912,8 +1939,15 @@ function EntryHeading({ fileData, tree }: QuartzComponentProps) {
 function SiteNav({ slug }: { slug: string }) {
   return (
     <header class="portfolio-nav">
-      <a class="portfolio-nav__brand" href="/">
-        Prajwal Prashanth
+      <a class="portfolio-nav__brand" href="/" aria-label="Prajwal Prashanth">
+        <svg aria-hidden="true" width="34" height="24" viewBox="0 0 34 24" fill="currentColor">
+          <path
+            fill="var(--portfolio-copper)"
+            d="M22 0h6v2h2v2h2v6h-2v2h-2v2h-6v-2h-2v-2h-2V4h2V2h2z"
+          />
+          <path d="M0 22v-4h3v-4h3v-4h3V6h3V2h4v4h3v4h3v4h3v-2h3v4h3v3h3v3H19v-4h-3v-4h-4v-4h-1v4H9v4H6v4z" />
+        </svg>
+        Prajwal<span class="portfolio-nav__surname"> Prashanth</span>
         <span class="portfolio-name-dot" aria-hidden="true">
           .
         </span>

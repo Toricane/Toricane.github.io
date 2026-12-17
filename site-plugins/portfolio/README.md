@@ -26,13 +26,32 @@ agent runbook for deciding whether a new entry needs a curated home edit and for
 keeping existing claims in sync. This section documents the implementation.
 
 `Home`, `HomeProjects`, and `HomeChapter` in `src/components/Portfolio.tsx`
-render a finite, vertically scrolling story. The first desktop viewport contains a
-concise introduction, profile facts authored in `content/index.md` (two columns on
-desktop, a single readable column on mobile),
-prominent Projects/Awards links, and the curated photos from `content/coverflow.md`.
-Mobile follows its content height. Only the hero carries a quiet engineering grid; the following chapters
-use slightly different, theme-aware static surface tints. No scroll listeners,
-parallax, entrance animation, or additional client library is required.
+render a scrolling story that starts with an interactive Vancouver harbour.
+Three server-rendered links lead to selected projects, About and Awards.
+The intro, profile facts and chapter headings come from `content/index.md`.
+The sticky story guide reads the rendered sections.
+
+`src/components/Harbour.tsx` emits the bitmap lettering and accessible controls.
+`src/harbourLight.ts` estimates solar elevation over False Creek from the current
+UTC timestamp and Vancouver coordinates. The sky, snowline, foliage and city
+lighting follow the time and season independently of the site theme.
+Seasonal palettes blend across the sky, glass, mountains and water. Spring
+petals, summer sailboats, autumn leaves and snow are artistic seasonal cues.
+Reduced motion suppresses falling particles.
+`src/harbourLandscape.ts` caches the skyline, mountains and trees between
+lighting updates every ten seconds and rebuilds them on resize.
+`src/harbour.ts` autoplays the scene at up to 18 fps. The ferry reverses
+automatically and an orca surfaces periodically. Playback stops when paused,
+offscreen or in hidden tabs. Reduced motion slows playback and limits it to
+10 fps. The scene uses no external services or animation libraries.
+
+The archive headings and no-script homepage use 720 × 155 pixel illustrations
+in `content/assets/harbour-{day,night}.png`. Home layout and scene styles are
+in `src/styles/_harbour.scss`.
+
+Collection search accepts partial words. Each whitespace-separated term must
+match, with ordered letters allowed within a word (for example, "jrvs" for
+JARVIS). Tag suggestions retain their more permissive abbreviation matching.
 
 Selected projects come from published entries with `significance: spotlight`,
 sorted by recency and capped at six. `homeContent.ts` projects each entry's first
@@ -78,8 +97,8 @@ focus, hidden tabs, and overlays suspend it; manual interaction pauses it until
 Play is chosen. Reduced-motion preferences disable automatic advancement and
 smooth arrow scrolling. The controls remain available without autoplay. Navigation
 cleanup disconnects its observer and removes timers and listeners.
-Previous, pause/play, and next controls overlay the top-right corner of the photos;
-there is no separate caption or controls strip beneath the carousel.
+Previous, pause/play, and next controls sit below the photo. The arrows wrap at
+either end of the home reel. The entry galleries retain their multi-image layout.
 Linked photos show a View story cue and open the corresponding project or award.
 Chapter image-only paragraphs become accessible expansion controls with a small
 corner-expand icon and a descriptive accessible label. The original
@@ -92,7 +111,7 @@ milestones chapter resolves its authored award links to collection records, usin
 each award's first Gallery image automatically. Photographed awards share a row;
 awards awaiting photos use compact text rows below, joining the photo row on the
 next build when a Gallery image is added. Home headings have no numbered eyebrow
-labels, and dates use muted body typography. The four hero facts link to concrete
+labels, and dates use muted body typography. The four profile facts link to concrete
 work and documented outcomes. Heading anchor icons are removed only from the home
 rendering. Contact uses a regular section heading beside a compact group of email,
 Resume, GitHub, and LinkedIn buttons.
@@ -174,8 +193,8 @@ Light-mode highlights use warm gold and neutral silver borders/surfaces, dark in
 titles, and filled Spotlight/Featured labels. Do not darken decorative metallic
 colors into brown or blue just to use them as title text; keep text contrast and
 decorative accents separate.
-Light-mode orange fills use `#d28746`, a slightly darker shade of dark mode's
-`#d58a4b`; hover returns to `#d58a4b`. Text has no outlines.
+Light-mode orange fills use `#d28746`, a darker shade of dark mode's
+`#ff9959`; hover returns to `#d58a4b`. Text has no outlines.
 Coverflow photo tiles share the caption/container surface and have no drop shadow:
 the horizontal scroller clips large shadows into a gray strip below the fade.
 Orange fills (`--portfolio-copper`) and their dark foreground
