@@ -2,19 +2,18 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { adjacentEntry, collectionUrl, readCollectionState } from "./collectionState"
 
-test("shared collection links round trip filters, tags, sort and view without losing other URL state", () => {
+test("shared collection links round trip filters, sort and view without losing other URL state", () => {
   const state = {
     view: "timeline" as const,
     sort: "date" as const,
     query: "AI & hardware",
     highlights: true,
-    tags: ["ai", "c++", "ai"],
   }
   const href = collectionUrl("https://example.com/projects/?campaign=hello#archive", state)
   const url = new URL(href, "https://example.com")
   assert.equal(url.searchParams.get("campaign"), "hello")
   assert.equal(url.hash, "#archive")
-  assert.deepEqual(readCollectionState(url.searchParams), { ...state, tags: ["ai", "c++"] })
+  assert.deepEqual(readCollectionState(url.searchParams), state)
   assert.equal(
     collectionUrl(url.href, readCollectionState(new URLSearchParams())),
     "/projects/?campaign=hello#archive",
@@ -29,8 +28,16 @@ test("invalid view/sort values fall back to defaults and empty tags are ignored"
       sort: "significance",
       query: "",
       highlights: false,
-      tags: [],
     },
+  )
+})
+
+test("legacy tag links become editable text searches", () => {
+  const state = readCollectionState(new URLSearchParams("q=maker&tag=robotics&tag=robotics"))
+  assert.equal(state.query, "maker robotics")
+  assert.equal(
+    collectionUrl("https://example.com/projects/?tag=robotics", state),
+    "/projects/?q=maker+robotics",
   )
 })
 

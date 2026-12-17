@@ -37,8 +37,12 @@ async function loadOgCoverDataUrl(src: string): Promise<string | undefined> {
   if (!cleaned) return undefined
 
   const root = process.cwd()
-  // Prefer the full tab-panels asset — small/preview are too soft when stretched to 1200×630.
-  const candidates = [path.join(root, "content", cleaned), path.join(root, "public", cleaned)]
+  // Resize directly from the original to avoid loss from intermediate variants.
+  const original = imageVariant(cleaned, "full")
+  const candidates = [
+    path.join(root, "content", original),
+    path.join(root, "public", original),
+  ]
 
   // Avoid static `import("sharp")` — tsup/esbuild rewrites it into a broken bundled chunk.
   type SharpPipeline = {
@@ -52,8 +56,6 @@ async function loadOgCoverDataUrl(src: string): Promise<string | undefined> {
         background?: { r: number; g: number; b: number; alpha: number }
       },
     ) => SharpPipeline
-    blur: (sigma: number) => SharpPipeline
-    modulate: (opts: { brightness?: number }) => SharpPipeline
     png: () => { toBuffer: () => Promise<Buffer> }
   }
   type SharpFn = (input: string) => SharpPipeline
@@ -72,12 +74,10 @@ async function loadOgCoverDataUrl(src: string): Promise<string | undefined> {
   for (const filePath of candidates) {
     try {
       await fs.access(filePath)
-      // Full OG canvas size, pre-blurred — Satori has weak CSS filter support.
+
       const buf = await sharpFn(filePath)
         .rotate()
-        .resize(1200, 630, { fit: "cover", position: "centre" })
-        .blur(12)
-        .modulate({ brightness: 0.82 })
+        .resize(480, 400, { fit: "cover", position: "centre" })
         .png()
         .toBuffer()
       return `data:image/png;base64,${buf.toString("base64")}`

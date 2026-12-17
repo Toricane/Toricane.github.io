@@ -45,13 +45,13 @@ automatically and an orca surfaces periodically. Playback stops when paused,
 offscreen or in hidden tabs. Reduced motion slows playback and limits it to
 10 fps. The scene uses no external services or animation libraries.
 
-The archive headings and no-script homepage use 720 × 155 pixel illustrations
+The footer and no-script homepage use 720 × 155 pixel illustrations
 in `content/assets/harbour-{day,night}.png`. Home layout and scene styles are
 in `src/styles/_harbour.scss`.
 
 Collection search accepts partial words. Each whitespace-separated term must
 match, with ordered letters allowed within a word (for example, "jrvs" for
-JARVIS). Tag suggestions retain their more permissive abbreviation matching.
+JARVIS). The search includes tags, titles, affiliations, and descriptions.
 
 Selected projects come from published entries with `significance: spotlight`,
 sorted by recency and capped at six. `homeContent.ts` projects each entry's first
@@ -92,10 +92,10 @@ At wide desktop sizes, its insets follow the overview's content padding rather
 than fixed offsets into the cards. Archive routes use quiet text links. Detailed
 chapters and additional summaries use the full section width below the rail.
 
-The home coverflow advances every six seconds only while visible. Hover, keyboard
-focus, hidden tabs, and overlays suspend it; manual interaction pauses it until
-Play is chosen. Reduced-motion preferences disable automatic advancement and
-smooth arrow scrolling. The controls remain available without autoplay. Navigation
+The home coverflow advances every six seconds while visible. Hover and focus
+within the photo strip, hidden tabs, and overlays suspend it. Pause stops it
+until Play is chosen. Each themed print fits the original photo proportions.
+Reduced motion uses instant transitions. Navigation
 cleanup disconnects its observer and removes timers and listeners.
 Previous, pause/play, and next controls sit below the photo. The arrows wrap at
 either end of the home reel. The entry galleries retain their multi-image layout.
@@ -110,8 +110,7 @@ Hackathon experiments and smaller tools are curated in the source Markdown. The
 milestones chapter resolves its authored award links to collection records, using
 each award's first Gallery image automatically. Photographed awards share a row;
 awards awaiting photos use compact text rows below, joining the photo row on the
-next build when a Gallery image is added. Home headings have no numbered eyebrow
-labels, and dates use muted body typography. The four profile facts link to concrete
+next build when a Gallery image is added. Chapters are numbered in reading order and share a sticky guide with direct chapter links. The four profile facts link to concrete
 work and documented outcomes. Heading anchor icons are removed only from the home
 rendering. Contact uses a regular section heading beside a compact group of email,
 Resume, GitHub, and LinkedIn buttons.
@@ -180,9 +179,18 @@ emit Quartz-compatible `themechange` events and suppress color transitions durin
 the swap. The small critical background style in `quartz/components/Head.tsx`
 uses the configured theme backgrounds to prevent a mismatched first paint.
 
-Gallery cards use compact spacing between date, title, affiliation, and description
-in both themes (1px above titles; 3px below titles and above paragraphs). The
-image fade remains 68% of the media height.
+Gallery cards pair text with a lead image and up to three supporting thumbnails.
+The layout switches from two columns to one below 980px. Below 560px media moves
+above the text. Search and the Highlights / Show all button apply to both views.
+Gallery sorting remains independent of the highlights filter.
+
+The Projects, Awards and Tags illustrations are committed PNGs. Run
+`node scripts/draw-rooms.mjs` from the repository root to regenerate them.
+`src/styles/_rooms.scss` positions the animated details relative to the 320 × 104
+drawings. The same script builds the transparent chapter sprite strip. The heading IDs in the stylesheet map the seven illustrations to their stories. The illustrations and `src/bitmap.ts` lettering are also used in
+`ogImage.tsx` for build-time social cards. When an entry has a gallery, its first
+image supplies the framed photo. Quartz's virtual tag pages use the emitted tag
+preview URLs via the head override in `quartz.ts`.
 
 The light palette uses warm ivory, navy ink, and a warm orange accent. Metallic
 highlights, timeline labels, modal surfaces, and syntax highlighting have light
@@ -301,10 +309,10 @@ and `pageResources`, since the portfolio component does not own the document hea
 
 Projects, Awards, and tag galleries eagerly load only the lead image of the first
 four cards (fewer when those cards have no images). Other card images, including
-collage side tiles and the homepage's project previews, are lazy-loaded. Card
-images offer the existing 256px `preview/` and 800px `small/` variants through
-`srcset`, with responsive `sizes` for the collection and home layouts. Lazy images
-use `sizes="auto"` where supported, with breakpoint-based fallbacks.
+collage side tiles and the homepage's project previews, are lazy-loaded. Collection cards use the 800px `small/`
+variant. Entry social images are generated directly from the originals.
+Timeline thumbnails use `preview/`. Homepage project previews retain
+responsive sources with breakpoint-based fallbacks.
 
 Collection gallery links use `content-visibility: auto` with a reserved 240px
 intrinsic height, matching their card slot, so offscreen descendants can skip
@@ -325,12 +333,12 @@ generate them.
 Project timeline rebuilding is deferred while Gallery is visible. Opening
 Timeline applies the latest filters and responsive layout. Parsed inputs and the
 original layout are cached per board, and unchanged matching projects/layouts
-reuse the rendered graph. Text searches wait 100ms after typing; tag and highlight
+reuse the rendered graph. Text searches wait 100ms after typing; highlight
 changes apply immediately. Hover/focus updates affect only the old and new active
 projects, with the element index refreshed after graph rebuilding. Navigation
 cleanup removes listeners and pending search timers.
 
-Collection URLs preserve `q`, repeated `tag`, `highlights=1`, `sort=date`, and
+Legacy `tag` parameters become editable search terms. Collection URLs preserve `q`, `highlights=1`, `sort=date`, and
 `view=timeline`; default values are omitted. Discrete changes create browser
 history entries, while continued typing updates the current search entry.
 Reload and browser Back/Forward restore the controls and matching cards.

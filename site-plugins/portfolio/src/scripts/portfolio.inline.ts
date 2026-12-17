@@ -90,27 +90,33 @@ function wireReel(root: ParentNode = document) {
     const previous = host?.querySelector<HTMLButtonElement>("[data-reel-previous]")
     const next = host?.querySelector<HTMLButtonElement>("[data-reel-next]")
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const automatic = viewport.hasAttribute("data-reel-autoplay")
+    const photos = [...viewport.querySelectorAll<HTMLElement>(".portfolio-coverflow__item")]
+    let current = 0
+
+    let settle = 0
     const move = (direction: number) => {
-      if (viewport.hasAttribute("data-reel-autoplay")) {
-        const last = viewport.scrollWidth - viewport.clientWidth
-        const target = viewport.scrollLeft + direction * viewport.clientWidth
-        viewport.scrollTo({
-          left: target < -1 ? last : target > last + 1 ? 0 : target,
+      if (!automatic) {
+        viewport.scrollBy({
+          left: direction * viewport.clientWidth * 0.78,
           behavior: motion.matches ? "auto" : "smooth",
         })
         return
       }
-      viewport.scrollBy({
-        left: direction * viewport.clientWidth * 0.78,
-        behavior: motion.matches ? "auto" : "smooth",
-      })
+      if (photos.length < 2) return
+      current = (current + direction + photos.length) % photos.length
+
+      const left = photos[current].offsetLeft - photos[0].offsetLeft
+      const jump = Math.abs(left - viewport.scrollLeft) > viewport.clientWidth * 1.5
+      viewport.scrollTo({ left, behavior: motion.matches || jump ? "instant" : "smooth" })
+      onScroll()
     }
     const previousHandler = () => move(-1)
     const nextHandler = () => move(1)
     previous?.addEventListener("click", previousHandler)
     next?.addEventListener("click", nextHandler)
 
-    if (!viewport.hasAttribute("data-reel-autoplay")) {
+    if (!automatic) {
       ;(window as CleanupWindow).addCleanup?.(() => {
         previous?.removeEventListener("click", previousHandler)
         next?.removeEventListener("click", nextHandler)
@@ -127,32 +133,39 @@ function wireReel(root: ParentNode = document) {
     let paused = false
     const schedule = () => {
       clearTimeout(timer)
-      if (
-        motion.matches ||
-        !inView ||
-        hovered ||
-        focused ||
-        paused ||
-        document.hidden ||
-        document.querySelector(".portfolio-lightbox:not([hidden]), .portfolio-modal:not([hidden])")
-      )
-        return
+      if (!inView || hovered || focused || paused || document.hidden || photos.length < 2) return
       timer = setTimeout(() => {
-        const items = [...viewport.querySelectorAll<HTMLElement>(".portfolio-coverflow__item")]
-        const nextItem = items.find(
-          (item) => item.offsetLeft - viewport.offsetLeft > viewport.scrollLeft + 12,
+        if (
+          !document.querySelector(
+            ".portfolio-lightbox:not([hidden]), .portfolio-modal:not([hidden])",
+          )
         )
-        const atEnd = viewport.scrollLeft >= viewport.scrollWidth - viewport.clientWidth - 12
-        viewport.scrollTo({
-          left: !atEnd && nextItem ? nextItem.offsetLeft - viewport.offsetLeft : 0,
-          behavior: "smooth",
-        })
+          move(1)
         schedule()
       }, 6000)
     }
+    // Native swipes, tab navigation and resizing can change the visible photo.
+    // Wait for snap to settle before reconciling it with rapid button clicks.
+    const onScroll = () => {
+      clearTimeout(settle)
+      clearTimeout(timer)
+      settle = window.setTimeout(() => {
+        current = photos.reduce(
+          (best, item, i) =>
+            Math.abs(item.offsetLeft - photos[0].offsetLeft - viewport.scrollLeft) <
+            Math.abs(photos[best].offsetLeft - photos[0].offsetLeft - viewport.scrollLeft)
+              ? i
+              : best,
+          0,
+        )
+
+        schedule()
+      }, 160)
+    }
+    viewport.addEventListener("scroll", onScroll, { passive: true })
     const updatePause = () => {
       if (pause) {
-        pause.hidden = motion.matches
+        pause.hidden = photos.length < 2
         pause.setAttribute(
           "aria-label",
           paused ? "Play automatic photos" : "Pause automatic photos",
@@ -178,29 +191,22 @@ function wireReel(root: ParentNode = document) {
       schedule()
     }
     const onBlur = (event: FocusEvent) => {
-      focused = host?.contains(event.relatedTarget as Node) ?? false
+      focused = viewport.contains(event.relatedTarget as Node | null)
       schedule()
-    }
-    const stopForInteraction = () => {
-      paused = true
-      updatePause()
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
-        inView = entry.isIntersecting
+        inView = entry.isIntersecting && entry.intersectionRatio >= 0.25
         schedule()
       },
       { threshold: 0.25 },
     )
     observer.observe(viewport)
     pause?.addEventListener("click", togglePause)
-    host?.addEventListener("pointerenter", onEnter)
-    host?.addEventListener("pointerleave", onLeave)
-    host?.addEventListener("focusin", onFocus)
-    host?.addEventListener("focusout", onBlur as EventListener)
-    viewport.addEventListener("pointerdown", stopForInteraction)
-    previous?.addEventListener("click", stopForInteraction)
-    next?.addEventListener("click", stopForInteraction)
+    viewport.addEventListener("mouseenter", onEnter)
+    viewport.addEventListener("mouseleave", onLeave)
+    viewport.addEventListener("focusin", onFocus)
+    viewport.addEventListener("focusout", onBlur)
     document.addEventListener("visibilitychange", schedule)
     motion.addEventListener("change", updatePause)
     updatePause()
@@ -211,13 +217,12 @@ function wireReel(root: ParentNode = document) {
       clearTimeout(timer)
       observer?.disconnect()
       pause?.removeEventListener("click", togglePause)
-      host?.removeEventListener("pointerenter", onEnter)
-      host?.removeEventListener("pointerleave", onLeave)
-      host?.removeEventListener("focusin", onFocus)
-      host?.removeEventListener("focusout", onBlur as EventListener)
-      viewport.removeEventListener("pointerdown", stopForInteraction)
-      previous?.removeEventListener("click", stopForInteraction)
-      next?.removeEventListener("click", stopForInteraction)
+      clearTimeout(settle)
+      viewport.removeEventListener("scroll", onScroll)
+      viewport.removeEventListener("mouseenter", onEnter)
+      viewport.removeEventListener("mouseleave", onLeave)
+      viewport.removeEventListener("focusin", onFocus)
+      viewport.removeEventListener("focusout", onBlur)
       document.removeEventListener("visibilitychange", schedule)
       motion.removeEventListener("change", updatePause)
       viewport.dataset.reelWired = "false"
@@ -649,43 +654,10 @@ function wireViewToggle() {
   })
 }
 
-/** Case-insensitive fuzzy match: substring or ordered subsequence, per whitespace token. */
-function fuzzyMatch(haystack: string, needle: string): boolean {
-  const query = needle.trim().toLowerCase()
-  if (!query) return true
-  const text = haystack.toLowerCase()
-  if (!text) return false
-
-  return query.split(/\s+/).every((token) => {
-    if (!token) return true
-    if (text.includes(token)) return true
-    let index = 0
-    for (const char of text) {
-      if (char === token[index]) index += 1
-      if (index >= token.length) return true
-    }
-    return false
-  })
-}
-
-function itemMatchesFilters(
-  item: HTMLElement,
-  query: string,
-  significance: string,
-  tags: string[],
-): boolean {
+function itemMatchesFilters(item: HTMLElement, query: string, significance: string): boolean {
   if (significance !== "all") {
     const value = item.dataset.filterSignificance || "standard"
     if (significance === "highlights" && value !== "spotlight" && value !== "featured") return false
-  }
-
-  // Tag chips use OR: match if the item has any selected tag.
-  if (tags.length) {
-    const itemTags = (item.dataset.filterTags || "")
-      .split("|")
-      .map((tag) => tag.trim())
-      .filter(Boolean)
-    if (!tags.some((tag) => itemTags.includes(tag))) return false
   }
 
   if (query && !matchesCollectionText(item.dataset.filterText || "", query)) return false
@@ -870,10 +842,11 @@ function refreshProjectTimeline(
 }
 
 function wireCollectionFilters() {
-  const collection = document.querySelector<HTMLElement>("[data-portfolio-collection]")
-  const root = collection?.querySelector<HTMLElement>("[data-portfolio-filters]")
-  if (!collection || !root || root.dataset.wired === "true") return
-  root.dataset.wired = "true"
+  const collection = document.querySelector<HTMLElement>(
+    "[data-portfolio-collection][data-portfolio-filters]",
+  )
+  if (!collection || collection.dataset.wired === "true") return
+  collection.dataset.wired = "true"
 
   const compactTimeline = window.matchMedia("(max-width: 720px)")
 
@@ -882,20 +855,8 @@ function wireCollectionFilters() {
   const sortButtons = sortGroup
     ? [...sortGroup.querySelectorAll<HTMLButtonElement>("[data-sort-mode]")]
     : []
-  const panel = root.querySelector<HTMLElement>("[data-filter-panel]")
-  const badge = collection.querySelector<HTMLElement>("[data-filter-badge]")
-  const search = root.querySelector<HTMLInputElement>("[data-filter-search]")
-  const significanceButtons = [
-    ...root.querySelectorAll<HTMLButtonElement>("[data-filter-significance]"),
-  ]
-  const combobox = root.querySelector<HTMLElement>("[data-tag-combobox]")
-  const tagQuery = combobox?.querySelector<HTMLInputElement>("[data-tag-query]")
-  const tagSelected = combobox?.querySelector<HTMLElement>("[data-tag-selected]")
-  const tagOptions = combobox?.querySelector<HTMLElement>("[data-tag-options]")
-  const tagOptionItems = tagOptions
-    ? [...tagOptions.querySelectorAll<HTMLElement>("[data-tag-option]")]
-    : []
-  const empty = root.querySelector<HTMLElement>("[data-filter-empty]")
+  const search = collection.querySelector<HTMLInputElement>("[data-filter-search]")
+  const empty = collection.querySelector<HTMLElement>("[data-filter-empty]")
   const countVisible = collection.querySelector<HTMLElement>("[data-collection-count-visible]")
   const items = [...collection.querySelectorAll<HTMLElement>("[data-portfolio-item]")]
   const gallery = collection.querySelector<HTMLElement>('[data-view-panel="gallery"]')
@@ -953,11 +914,7 @@ function wireCollectionFilters() {
 
   const initialState = readCollectionState(new URLSearchParams(location.search))
   let significance = initialState.highlights ? "highlights" : "all"
-  const knownTags = new Set(tagOptionItems.map((option) => option.dataset.tagOption))
-  const selectedTags = new Set(initialState.tags.filter((tag) => knownTags.has(tag)))
   if (search) search.value = initialState.query
-  let tagMenuOpen = false
-  let panelOpen = false
   let sortMode = initialState.sort
   let initialized = false
   let searchHistoryActive = false
@@ -968,7 +925,6 @@ function wireCollectionFilters() {
       sort: sortMode,
       query: search?.value ?? "",
       highlights: significance === "highlights",
-      tags: [...selectedTags],
     })
     if (href === `${location.pathname}${location.search}${location.hash}`) return
     if (replace) history.replaceState(history.state, "", href)
@@ -1004,72 +960,15 @@ function wireCollectionFilters() {
     syncSortToggle()
   }
 
-  const setPanelOpen = (open: boolean) => {
-    panelOpen = open
-    if (panel) panel.hidden = !open
-    toggle?.setAttribute("aria-expanded", String(open))
-    toggle?.classList.toggle("is-open", open)
-    if (open) queueMicrotask(() => search?.focus())
-    else setTagMenuOpen(false)
-  }
-
-  const setTagMenuOpen = (open: boolean) => {
-    tagMenuOpen = open
-    if (tagOptions) tagOptions.hidden = !open
-    tagQuery?.setAttribute("aria-expanded", String(open))
-  }
-
-  const syncFilterBadge = (query: string, tags: string[]) => {
-    if (!badge || !toggle) return
-    let active = tags.length
-    if (query.trim()) active += 1
-    if (significance !== "all") active += 1
-    badge.textContent = String(active)
-    badge.hidden = active === 0
-    toggle.classList.toggle("has-active", active > 0)
-  }
-
-  const renderSelectedTags = () => {
-    if (!tagSelected) return
-    tagSelected.replaceChildren()
-    for (const option of tagOptionItems) {
-      const value = option.dataset.tagOption
-      if (!value || !selectedTags.has(value)) continue
-      const chip = document.createElement("button")
-      chip.type = "button"
-      chip.className = "portfolio-filters__chip"
-      chip.dataset.tagRemove = value
-      chip.setAttribute("aria-label", `Remove tag ${option.dataset.tagLabel || value}`)
-      chip.textContent = option.dataset.tagLabel || value
-      tagSelected.append(chip)
-    }
-  }
-
-  const syncTagOptions = () => {
-    const query = tagQuery?.value || ""
-    for (const option of tagOptionItems) {
-      const value = option.dataset.tagOption || ""
-      const label = option.dataset.tagLabel || value
-      const selected = selectedTags.has(value)
-      option.setAttribute("aria-selected", String(selected))
-      option.classList.toggle("is-selected", selected)
-      const visible = fuzzyMatch(`${label} ${value}`, query)
-      option.hidden = !visible
-      if (visible) option.style.removeProperty("display")
-      else option.style.display = "none"
-    }
-  }
-
   let searchTimer = 0
   const apply = () => {
     window.clearTimeout(searchTimer)
     const before = visibleRects()
     const query = search?.value || ""
-    const tags = [...selectedTags]
     matchedSlugs = new Set<string>()
 
     for (const item of items) {
-      const match = itemMatchesFilters(item, query, significance, tags)
+      const match = itemMatchesFilters(item, query, significance)
       item.hidden = !match
       // Author `display` rules beat the UA `[hidden]` stylesheet; force hide.
       if (match) item.style.removeProperty("display")
@@ -1100,19 +999,11 @@ function wireCollectionFilters() {
     const visible = galleryItems.filter((item) => !item.hidden).length
     if (countVisible) countVisible.textContent = String(visible)
     if (empty) empty.hidden = visible > 0 || galleryItems.length === 0
-    syncFilterBadge(query, tags)
+    if (toggle) {
+      toggle.textContent = significance === "all" ? "Highlights" : "Show all"
+      toggle.toggleAttribute("data-active", significance !== "all")
+    }
     settleGallery(before)
-  }
-
-  const toggleTag = (value: string) => {
-    if (!value) return
-    if (selectedTags.has(value)) selectedTags.delete(value)
-    else selectedTags.add(value)
-    renderSelectedTags()
-    syncTagOptions()
-    apply()
-    searchHistoryActive = false
-    saveState()
   }
 
   const onSearch = () => {
@@ -1125,23 +1016,12 @@ function wireCollectionFilters() {
   }
   search?.addEventListener("input", onSearch)
 
-  const onSignificance = (event: Event) => {
-    const button = event.currentTarget as HTMLButtonElement
-    const value = button.dataset.filterSignificance || "all"
-    significance = value
-    for (const candidate of significanceButtons) {
-      candidate.setAttribute(
-        "aria-pressed",
-        String(candidate.dataset.filterSignificance === significance),
-      )
-    }
+  const onFilterToggle = () => {
+    significance = significance === "all" ? "highlights" : "all"
     apply()
     searchHistoryActive = false
     saveState()
   }
-  for (const button of significanceButtons) button.addEventListener("click", onSignificance)
-
-  const onFilterToggle = () => setPanelOpen(!panelOpen)
   toggle?.addEventListener("click", onFilterToggle)
 
   const onSortMode = (event: Event) => {
@@ -1157,73 +1037,6 @@ function wireCollectionFilters() {
   }
   for (const button of sortButtons) button.addEventListener("click", onSortMode)
 
-  const onTagQueryInput = () => {
-    setTagMenuOpen(true)
-    syncTagOptions()
-  }
-  const onTagQueryFocus = () => {
-    setTagMenuOpen(true)
-    syncTagOptions()
-  }
-  const onTagQueryKeydown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
-      if (tagMenuOpen) {
-        setTagMenuOpen(false)
-        return
-      }
-      setPanelOpen(false)
-      toggle?.focus()
-      return
-    }
-    if (event.key === "Enter") {
-      event.preventDefault()
-      const first = tagOptionItems.find((option) => !option.hidden)
-      const value = first?.dataset.tagOption
-      if (value) {
-        toggleTag(value)
-        if (tagQuery) tagQuery.value = ""
-        syncTagOptions()
-      }
-    }
-  }
-  const onTagOptionsClick = (event: Event) => {
-    const option = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-tag-option]")
-    const value = option?.dataset.tagOption
-    if (!value || !tagOptions?.contains(option)) return
-    toggleTag(value)
-  }
-  const onSelectedClick = (event: Event) => {
-    const chip = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-tag-remove]")
-    const value = chip?.dataset.tagRemove
-    if (!value) return
-    selectedTags.delete(value)
-    renderSelectedTags()
-    syncTagOptions()
-    apply()
-    searchHistoryActive = false
-    saveState()
-  }
-  const onDocumentPointer = (event: Event) => {
-    if (!tagMenuOpen || !combobox) return
-    const target = event.target as Node | null
-    if (target && combobox.contains(target)) return
-    setTagMenuOpen(false)
-  }
-  const onPanelKeydown = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || tagMenuOpen || !panelOpen) return
-    if (event.target !== search && event.target !== tagQuery) return
-    setPanelOpen(false)
-    toggle?.focus()
-  }
-
-  tagQuery?.addEventListener("input", onTagQueryInput)
-  tagQuery?.addEventListener("focus", onTagQueryFocus)
-  tagQuery?.addEventListener("keydown", onTagQueryKeydown)
-  tagOptions?.addEventListener("click", onTagOptionsClick)
-  tagSelected?.addEventListener("click", onSelectedClick)
-  search?.addEventListener("keydown", onPanelKeydown)
-  document.addEventListener("pointerdown", onDocumentPointer)
-
   compactTimeline.addEventListener("change", apply)
   collection.addEventListener("portfolio:viewchange", updateVisibleTimeline)
   const onCollectionChange = () => {
@@ -1236,36 +1049,23 @@ function wireCollectionFilters() {
   collection.addEventListener("portfolio:collectionchange", onCollectionChange)
   search?.addEventListener("blur", onSearchBlur)
 
-  setPanelOpen(false)
-  renderSelectedTags()
-  syncTagOptions()
   syncSortToggle()
   applyGallerySort()
-  for (const button of significanceButtons)
-    button.setAttribute("aria-pressed", String(button.dataset.filterSignificance === significance))
   apply()
   initialized = true
-  if (initialState.query || initialState.tags.length || initialState.highlights) setPanelOpen(true)
 
   ;(window as CleanupWindow).addCleanup?.(() => {
     window.clearTimeout(searchTimer)
     for (const card of galleryCards) feedbackAnimations.get(card)?.cancel()
     search?.removeEventListener("input", onSearch)
-    search?.removeEventListener("keydown", onPanelKeydown)
+
     toggle?.removeEventListener("click", onFilterToggle)
     for (const button of sortButtons) button.removeEventListener("click", onSortMode)
-    for (const button of significanceButtons) button.removeEventListener("click", onSignificance)
-    tagQuery?.removeEventListener("input", onTagQueryInput)
-    tagQuery?.removeEventListener("focus", onTagQueryFocus)
-    tagQuery?.removeEventListener("keydown", onTagQueryKeydown)
-    tagOptions?.removeEventListener("click", onTagOptionsClick)
-    tagSelected?.removeEventListener("click", onSelectedClick)
-    document.removeEventListener("pointerdown", onDocumentPointer)
     compactTimeline.removeEventListener("change", apply)
     collection.removeEventListener("portfolio:viewchange", updateVisibleTimeline)
     collection.removeEventListener("portfolio:collectionchange", onCollectionChange)
     search?.removeEventListener("blur", onSearchBlur)
-    root.dataset.wired = "false"
+    collection.dataset.wired = "false"
   })
 }
 
@@ -3007,11 +2807,17 @@ function wireStoryGuide() {
   const list = menu.querySelector("div")!
   const current = menu.querySelector("strong")!
   const [previous, next] = guide.querySelectorAll<HTMLAnchorElement>(":scope > a")
+  const stops = guide.querySelector(".story-stops")!
   const links = chapters.map((chapter) => {
     const link = document.createElement("a")
     link.href = "#" + chapter.id
     link.textContent = chapter.querySelector("h2")!.textContent
     list.append(link)
+    const stop = document.createElement("a")
+    stop.href = link.href
+    stop.title = link.textContent || ""
+    stop.setAttribute("aria-label", stop.title)
+    stops.append(stop)
     return link
   })
   const sync = () => {
@@ -3021,6 +2827,10 @@ function wireStoryGuide() {
         .length - 1,
     )
     current.textContent = links[i].textContent
+    Array.from(stops.children).forEach((stop, index) => {
+      if (index === i) stop.setAttribute("aria-current", "location")
+      else stop.removeAttribute("aria-current")
+    })
     links.forEach((link, index) => {
       if (index === i) link.setAttribute("aria-current", "location")
       else link.removeAttribute("aria-current")
@@ -3050,6 +2860,7 @@ function wireStoryGuide() {
     document.removeEventListener("click", close)
     document.removeEventListener("keydown", escape)
     guide.hidden = true
+    stops.replaceChildren()
     list.replaceChildren()
   })
 }

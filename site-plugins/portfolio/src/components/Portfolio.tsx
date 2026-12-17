@@ -1,4 +1,4 @@
-import { HarbourTitle, HarbourMap } from "./Harbour"
+import { HarbourTitle, HarbourMap, Word } from "./Harbour"
 import type {
   QuartzComponent,
   QuartzComponentConstructor,
@@ -354,21 +354,19 @@ function filterDataset(
   section: Section,
 ): {
   "data-filter-text": string
-  "data-filter-tags": string
   "data-filter-significance": string
   "data-sort-significance": string
   "data-sort-recency": string
   "data-sort-title": string
 } {
   const tags = tagList(data.tags)
-  const text = [data.title, data.from, data.description]
+  const text = [data.title, data.from, data.description, ...tags]
     .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
     .join(" ")
     .toLowerCase()
   const recency = section === "projects" ? projectRecency(data) : whenSortValue(whenKey(data.when))
   return {
     "data-filter-text": text,
-    "data-filter-tags": tags.map((tag) => tag.toLowerCase()).join("|"),
     "data-filter-significance": filterSignificance(data.significance),
     "data-sort-significance": String(significanceRank(data.significance)),
     "data-sort-recency": String(recency),
@@ -376,21 +374,6 @@ function filterDataset(
   }
 }
 
-function collectionTags(files: PortfolioFile[]): string[] {
-  const seen = new Set<string>()
-  const ordered: string[] = []
-  for (const file of files) {
-    for (const tag of tagList(frontmatter(file).tags)) {
-      const key = tag.toLowerCase()
-      if (seen.has(key)) continue
-      seen.add(key)
-      ordered.push(tag)
-    }
-  }
-  return ordered.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
-}
-
-/** Quartz tag page slug: lowercase, spaces → hyphens (keeps `/` for hierarchies). */
 function tagSlug(tag: string) {
   return tag.trim().toLowerCase().replace(/\s+/g, "-")
 }
@@ -461,92 +444,6 @@ function allPortfolioTags(allFiles: PortfolioFile[]): { tag: string; count: numb
   })
 }
 
-function CollectionFilters({ tags }: { tags: string[] }) {
-  return (
-    <div class="portfolio-filters" data-portfolio-filters>
-      <div class="portfolio-filters__panel" id="portfolio-filters-panel" data-filter-panel hidden>
-        <label class="portfolio-filters__search">
-          <span class="portfolio-filters__label">Search</span>
-          <input
-            type="search"
-            data-filter-search
-            placeholder="Title, from, description…"
-            autocomplete="off"
-            spellcheck={false}
-          />
-        </label>
-        {tags.length > 0 && (
-          <div class="portfolio-filters__group portfolio-filters__group--tags" data-filter-tags>
-            <span class="portfolio-filters__label" id="portfolio-filter-tags-label">
-              Tags
-            </span>
-            <div
-              class="portfolio-filters__combobox"
-              data-tag-combobox
-              aria-labelledby="portfolio-filter-tags-label"
-            >
-              <div class="portfolio-filters__selected" data-tag-selected />
-              <input
-                type="text"
-                data-tag-query
-                placeholder="Filter tags…"
-                autocomplete="off"
-                spellcheck={false}
-                role="combobox"
-                aria-autocomplete="list"
-                aria-expanded="false"
-                aria-controls="portfolio-filter-tag-list"
-                aria-haspopup="listbox"
-              />
-              <ul
-                class="portfolio-filters__options"
-                id="portfolio-filter-tag-list"
-                data-tag-options
-                role="listbox"
-                aria-multiselectable="true"
-                hidden
-              >
-                {tags.map((tag) => {
-                  const value = tag.toLowerCase()
-                  const label = tag.replaceAll("-", " ")
-                  return (
-                    <li
-                      role="option"
-                      data-tag-option={value}
-                      data-tag-label={label}
-                      aria-selected="false"
-                    >
-                      {label}
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          </div>
-        )}
-        <div
-          class="portfolio-filters__group portfolio-filters__group--significance"
-          role="group"
-          aria-label="Highlights"
-        >
-          <span class="portfolio-filters__label">Show</span>
-          <div class="portfolio-filters__chips">
-            <button type="button" data-filter-significance="all" aria-pressed="true">
-              All
-            </button>
-            <button type="button" data-filter-significance="highlights" aria-pressed="false">
-              Highlights
-            </button>
-          </div>
-        </div>
-      </div>
-      <p class="portfolio-filters__empty" data-filter-empty hidden>
-        No entries match these filters.
-      </p>
-    </div>
-  )
-}
-
 function TagList({
   tags,
   compact = false,
@@ -576,29 +473,6 @@ function collageClass(count: number) {
   return "portfolio-card__collage portfolio-card__collage--many"
 }
 
-// Match the collection grid and the narrower home preview grid. Collage side
-// tiles occupy 1 / 2.45 of the card; the lead tile occupies 1.45 / 2.45.
-function cardImageSizes(count: number, index: number, preview: boolean) {
-  const fraction = count === 1 ? 1 : index === 0 ? 1.45 / 2.45 : 1 / 2.45
-  const width = (space: string, columns: number) =>
-    `calc((${space}) / ${columns} * ${fraction.toFixed(4)})`
-  const sizes = preview
-    ? [
-        `(max-width: 720px) ${width("100vw - 88px", 1)}`,
-        `(max-width: 1100px) ${width("100vw - 124px", 2)}`,
-        `(max-width: 1328px) ${width("100vw - 136px", 3)}`,
-        width("1192px", 3),
-      ]
-    : [
-        `(max-width: 720px) ${width("100vw - 24px", 1)}`,
-        `(max-width: 820px) ${width("100vw - 60px", 2)}`,
-        `(max-width: 1100px) ${width("100vw - 72px", 3)}`,
-        `(max-width: 1328px) ${width("100vw - 84px", 4)}`,
-        width("1244px", 4),
-      ]
-  return sizes.join(", ")
-}
-
 function CardMedia({
   images,
   lazy = true,
@@ -609,23 +483,24 @@ function CardMedia({
   preview?: boolean
 }) {
   if (!images.length) return null
-  const responsive = (image: GalleryImage, index: number) => {
-    const thumbnail = imageVariant(image.src, "preview")
-    if (thumbnail === image.src) return {}
-    const sizes = cardImageSizes(images.length, index, preview)
-    return {
-      srcSet: `${thumbnail} 256w, ${image.src} 800w`,
-      // Supporting browsers use the actual rendered width for lazy images.
-      sizes: lazy || index > 0 ? `auto, ${sizes}` : sizes,
-    }
-  }
+  // Only the compact homepage preview may select a timeline-sized source.
+  const thumbnail = preview ? imageVariant(images[0].src, "preview") : images[0].src
+  const responsive =
+    thumbnail === images[0].src
+      ? {}
+      : {
+          srcSet: thumbnail + " 256w, " + images[0].src + " 800w",
+          sizes:
+            (lazy ? "auto, " : "") +
+            "(max-width: 720px) calc(100vw - 88px), (max-width: 1100px) calc((100vw - 124px) / 2), (max-width: 1328px) calc((100vw - 136px) / 3), 398px",
+        }
   if (images.length === 1) {
     return (
       <figure class="portfolio-card__media">
         <img
           src={images[0].src}
           alt={images[0].alt}
-          {...responsive(images[0], 0)}
+          {...responsive}
           loading={lazy ? "lazy" : "eager"}
           decoding="async"
         />
@@ -649,7 +524,7 @@ function CardMedia({
           <img
             src={image.src}
             alt={image.alt}
-            {...responsive(image, index)}
+
             loading={!lazy && index === 0 ? "eager" : "lazy"}
             decoding="async"
           />
@@ -1115,7 +990,7 @@ function TagCollection({ tag, allFiles }: { tag: string; allFiles: PortfolioFile
       data-view="gallery"
     >
       <div class="portfolio-heading">
-        <div>
+        <div class="collection-horizon">
           <a class="portfolio-back" href="/tags/">
             ← Tags
           </a>
@@ -1139,7 +1014,9 @@ function TagCollection({ tag, allFiles }: { tag: string; allFiles: PortfolioFile
 
 function TagIndex({ allFiles }: { allFiles: PortfolioFile[] }) {
   const tags = allPortfolioTags(allFiles)
-  const total = tags.reduce((sum, entry) => sum + entry.count, 0)
+  const total = portfolioEntries(allFiles).filter(
+    (file) => tagList(frontmatter(file).tags).length > 0,
+  ).length
 
   return (
     <main
@@ -1148,13 +1025,15 @@ function TagIndex({ allFiles }: { allFiles: PortfolioFile[] }) {
       data-view="gallery"
     >
       <div class="portfolio-heading">
-        <div>
+        <div class="collection-horizon">
           <p>
             {tags.length} tag{tags.length === 1 ? "" : "s"}
             {" · "}
             {total} tagged entr{total === 1 ? "y" : "ies"}
           </p>
-          <h1>Tags</h1>
+          <h1 aria-label="Tags">
+            <Word word="Tags" />
+          </h1>
         </div>
       </div>
       {tags.length === 0 ? (
@@ -1185,19 +1064,38 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
   const galleryItems = [...items].sort((a, b) => compareGallery(a, b, section))
   const title = section[0].toUpperCase() + section.slice(1)
   const grouped = section === "projects" ? null : groupTimelineEntries(items, section, allFiles)
-  const tags = collectionTags(items)
 
   return (
-    <main class="portfolio-collection" data-portfolio-collection={section} data-view="gallery">
+    <main
+      class="portfolio-collection"
+      data-portfolio-collection={section}
+      data-portfolio-filters
+      data-view="gallery"
+    >
       <div class="portfolio-heading">
         <div class="collection-horizon">
-          <h1>{title}</h1>
+          <div class="room-detail" aria-hidden="true">
+            <i />
+          </div>
+          <h1 aria-label={title}>
+            <Word word={title} />
+          </h1>
           {visits && (
             <p class="portfolio-collection__visits" data-portfolio-collection-visits>
               {visits}
             </p>
           )}
         </div>
+        <label class="archive-search">
+          <span class="portfolio-filters__label">Search {section}</span>
+          <input
+            type="search"
+            data-filter-search
+            placeholder={`Search ${section}…`}
+            autocomplete="off"
+            spellcheck={false}
+          />
+        </label>
         <p data-collection-count>
           <span data-collection-count-visible>{items.length}</span>
           {" of "}
@@ -1227,21 +1125,14 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
               </button>
             </div>
           </div>
-          <button
-            type="button"
-            class="portfolio-filter-toggle"
-            data-filter-toggle
-            aria-expanded="false"
-            aria-controls="portfolio-filters-panel"
-          >
-            Filter
-            <span class="portfolio-filter-toggle__badge" data-filter-badge hidden>
-              0
-            </span>
+          <button type="button" class="portfolio-filter-toggle" data-filter-toggle>
+            Highlights
           </button>
         </div>
       </div>
-      <CollectionFilters tags={tags} />
+      <p class="portfolio-filters__empty" data-filter-empty hidden>
+        No entries match this search or selection.
+      </p>
       <ul class="portfolio-grid" data-view-panel="gallery">
         {galleryItems.map((file, index) => (
           <CollectionCard file={file} section={section} eager={index < 4} />
@@ -1396,12 +1287,11 @@ function PhotoCoverflow({ allFiles }: { allFiles: PortfolioFile[] }) {
             const src = imageVariant(normalizeImageSrc(photo.src ?? ""), "small")
             const caption = photo.caption ?? ""
             const media = (
-              <>
+              <figure class="photo-print">
                 <img
                   src={src}
                   alt={caption}
-                  width="800"
-                  height="600"
+
                   loading={index === 0 ? "eager" : "lazy"}
                   decoding="async"
                   {...(index === 0 ? { fetchpriority: "high" as const } : {})}
@@ -1410,17 +1300,17 @@ function PhotoCoverflow({ allFiles }: { allFiles: PortfolioFile[] }) {
                   <span class="print-number" aria-hidden="true">
                     {String(index + 1).padStart(2, "0")} / {String(photos.length).padStart(2, "0")}
                   </span>
-                  <span>{caption}</span>
+                  <span class="print-caption">{caption}</span>
                   {photo.link && <span class="home-photo-reel__story">View story ↗</span>}
                 </figcaption>
-              </>
+              </figure>
             )
             return photo.link ? (
               <a class="portfolio-coverflow__item" href={photo.link}>
                 {media}
               </a>
             ) : (
-              <figure
+              <div
                 class="portfolio-coverflow__item"
                 data-portfolio-lightbox
                 data-lightbox-src={imageVariant(src, "full")}
@@ -1430,7 +1320,7 @@ function PhotoCoverflow({ allFiles }: { allFiles: PortfolioFile[] }) {
                 aria-label={`Expand ${caption}`}
               >
                 {media}
-              </figure>
+              </div>
             )
           })}
         </div>
@@ -1569,6 +1459,9 @@ function HomeChapter({
         aria-labelledby={`${id}-title`}
       >
         <header class="home-chapter__heading">
+          <div aria-hidden="true" class="chapter-number">
+            Chapter {String(index + 1).padStart(2, "0")}
+          </div>
           <h2 id={`${id}-title`}>{homeText(heading)}</h2>
         </header>
         {nodes.some((node) => homeText(node).trim()) && (
@@ -1615,6 +1508,9 @@ function HomeChapter({
         aria-labelledby={`${id}-title`}
       >
         <div class="home-contact__copy">
+          <div aria-hidden="true" class="chapter-number">
+            Chapter {String(index + 1).padStart(2, "0")}
+          </div>
           <h2 id={`${id}-title`}>{homeText(heading)}</h2>
           {homeJsx(paragraphs.slice(0, 1))}
         </div>
@@ -1652,6 +1548,9 @@ function HomeChapter({
       aria-labelledby={`${id}-title`}
     >
       <header class="home-chapter__heading">
+        <div aria-hidden="true" class="chapter-number">
+          Chapter {String(index + 1).padStart(2, "0")}
+        </div>
         <h2 id={`${id}-title`}>{homeText(heading)}</h2>
       </header>
       {linkedAwards.length > 0 && (
@@ -1825,13 +1724,15 @@ function Home(props: QuartzComponentProps) {
       </div>
       <section class="home-brief" id="about" aria-labelledby="about-title">
         <div>
-          <h2 id="about-title">About me</h2>
+          <h2 id="about-title" aria-label="About me">
+            <Word word="About me" />
+          </h2>
           <div class="portfolio-home-markdown">
             {homeJsx(intro.filter((node) => node.tagName === "ul"))}
           </div>
           <nav class="portfolio-section-links" aria-label="Portfolio sections">
             {sections.map((section) => (
-              <a href={sectionHref(section)}>
+              <a data-room={section} href={sectionHref(section)}>
                 <span>
                   {section}
                   <small>
@@ -1855,6 +1756,7 @@ function Home(props: QuartzComponentProps) {
             </summary>
             <div />
           </details>
+          <div class="story-stops" />
           <a aria-label="Previous chapter">↑</a>
           <a aria-label="Next chapter">↓</a>
         </nav>
@@ -1889,7 +1791,7 @@ function EntryHeading({ fileData, tree }: QuartzComponentProps) {
   if (section === "projects") promoteProjectLinks(tree as Root)
 
   return (
-    <div class="portfolio-entry-heading" data-portfolio-entry-heading>
+    <div class="portfolio-entry-heading" data-section={section} data-portfolio-entry-heading>
       {section && (
         <a class="portfolio-back" href={sectionHref(section)}>
           ← {section}
