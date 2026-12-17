@@ -1,6 +1,5 @@
 import { landscape } from "./harbourLandscape"
-// Render only while visible. The reflected scanlines sample the current harbour,
-// so the traffic, signal lights and sky change the water without pixel readback.
+// Render only while visible. Ripple the cached shoreline reflection in strips.
 export function mountHarbour() {
   const canvas = document.querySelector<HTMLCanvasElement>(".harbour-scene")
   const ctx = canvas?.getContext("2d", { alpha: false })
@@ -95,6 +94,25 @@ export function mountHarbour() {
         ctx.drawImage(puff, Math.floor(xx), y)
     }
     ctx.globalAlpha = 1
+    for (let y = 0; y < h - sea; y++) {
+      const dx = Math.round((1 + y * 0.07) * (Math.sin(y * 0.9 + t * 2) + Math.cos(y * 4 - t)))
+      rect(0, sea + y, w, 1, water)
+      ctx.drawImage(reflection.canvas, 0, y, w, 1, dx, sea + y, w, 1)
+      ctx.globalAlpha = 0.32 + (0.55 * y) / (h - sea)
+      rect(0, sea + y, w, 1, water)
+      ctx.globalAlpha = 1
+    }
+    for (const [x, y, length, offset] of waves) {
+      ctx.globalAlpha = 0.08 + 0.17 * (1 + Math.sin(t * 2 + offset))
+      rect(
+        x + Math.sin(offset + t) * 3,
+        sea + y,
+        length,
+        1,
+        Math.abs(x - sx) < length * 5 ? sun : offset < 0.5 ? light : rock,
+      )
+    }
+    ctx.globalAlpha = 1
     ctx.drawImage(land, 0, 0)
     for (const [x, y] of lights)
       if (!calm && Math.sin(t * 0.82 + x * y) > 0.53) rect(x, y, 1, 1, city)
@@ -102,6 +120,7 @@ export function mountHarbour() {
     if (!calm && t % 2 < 1) rect(tower, deck - 14, 1, 1, "#ff635e")
     for (let j = 0; j < 5; j++) {
       const x = w * (0.4 + ((t * 0.024 + j * 0.065) % 0.31))
+      if (scene.behindLandmark(x, road) || scene.behindLandmark(x + 3, road)) continue
       rect(x, road - 2, 4, 2, city)
       rect(x + 3, road - 2, 1, 1, sun)
     }
@@ -118,32 +137,13 @@ export function mountHarbour() {
     rect(px + 8, py + 3, 1, 2, ink)
     rect(px + 17, py + 3, 1, 2, ink)
     rect(px + 5, py + 5, 16, 1, ink)
-    reflection.drawImage(canvas, 0, sea - (h - sea), w, h - sea, 0, 0, w, h - sea)
-    for (let y = 0; y < h - sea; y++) {
-      const dx = Math.round((1 + y * 0.07) * (Math.sin(y * 0.9 + t * 2) + Math.cos(y * 4 - t)))
-      rect(0, sea + y, w, 1, ink)
-      ctx.drawImage(reflection.canvas, 0, h - sea - y - 1, w, 1, dx, sea + y, w, 1)
-      ctx.globalAlpha = 0.32 + (0.55 * y) / (h - sea)
-      rect(0, sea + y, w, 1, water)
-      ctx.globalAlpha = 1
-    }
-    for (const [x, y, length, offset] of waves) {
-      ctx.globalAlpha = 0.08 + 0.17 * (1 + Math.sin(t * 2 + offset))
-      rect(
-        x + Math.sin(offset + t) * 3,
-        sea + y,
-        length,
-        1,
-        Math.abs(x - sx) < length * 5 ? sun : offset < 0.5 ? light : rock,
-      )
-    }
-    ctx.globalAlpha = 1
     // Dinghies cross the far side of the inlet in summer.
     if (summer > 0) {
       ctx.globalAlpha = summer * (1 - night * 0.7)
       for (let i = 0; i < 3; i++) {
         const mast = Math.floor((((i + 0.2) * (w + 30)) / 3 + t * (2 + i)) % (w + 30)) - 15
-        const hull = sea + 5 + i * 3
+        const hull = sea + 14 + i * 4
+        if (hull < scene.shoreline[mast] + 3) continue
         rect(mast - 6, hull, 14, 2, ink)
         rect(mast, hull - 18, 1, 18, light)
         for (let j = 1; j < 16; j++) {
@@ -160,7 +160,7 @@ export function mountHarbour() {
       ctx.globalAlpha = 1
     }
     const x = Math.floor(w * boat),
-      y = sea + Math.floor((h - sea) * 0.39 + Math.sin(t * 2))
+      y = sea + Math.floor((h - sea) * 0.43 + Math.sin(t * 2))
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(direction, 1)

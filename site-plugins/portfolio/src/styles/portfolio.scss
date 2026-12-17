@@ -4860,8 +4860,9 @@ body:has(main.portfolio-home) {
 // The paper and controls stay still while the photographs snap into the frame.
 .home-photo-reel {
   --print-paper: #202d43;
+  --print-shade: 0.32;
+  --print-shadow: #02081799;
   --print-edge: #394962;
-  --print-layer: #132035;
   --print-text: #f7f2e7;
   --print-link: #ffb577;
   width: min(100%, 490px);
@@ -4894,8 +4895,73 @@ body:has(main.portfolio-home) {
     overflow: visible;
     scroll-snap-align: start;
   }
-  .photo-print {
+  .portfolio-coverflow__viewport[data-reel-wired="true"] {
+    display: grid;
     isolation: isolate;
+    overflow: visible;
+    touch-action: pan-y pinch-zoom;
+    height: calc(98cqw + 114px);
+    grid-template-rows: minmax(0, 1fr);
+    .portfolio-coverflow__item {
+      grid-area: 1 / 1;
+      width: 100%;
+      padding: 0 13%;
+      pointer-events: none;
+      transform: var(--pose);
+      // Anchor the back prints by their upper edges so a portrait cannot
+      // bury the shorter landscape prints behind it.
+      --pose: translate(0, calc(36% - 49cqw)) scale(0.72);
+      &[data-depth="0"] {
+        --pose: translateY(9cqw) rotate(2deg);
+      }
+      &[data-depth="1"] {
+        --pose: translate(-21%, calc(39% - 22cqw)) rotate(-16deg) scale(0.78);
+      }
+      &[data-depth="2"] {
+        --pose: translate(21%, calc(39% - 22cqw)) rotate(16deg) scale(0.78);
+      }
+      &[data-depth="3"] {
+        --pose: translate(-13%, calc(37% - 36cqw)) rotate(-10deg) scale(0.74);
+      }
+      &[data-depth="4"] {
+        --pose: translate(13%, calc(37% - 36cqw)) rotate(10deg) scale(0.74);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        transition: transform 480ms ease;
+      }
+      .photo-print::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background: #071024;
+        opacity: calc(var(--print-shade) + 0.2);
+        @media (prefers-reduced-motion: no-preference) {
+          transition: opacity 380ms ease;
+        }
+      }
+      &:is([data-depth="3"], [data-depth="4"]) .photo-print::after {
+        opacity: calc(var(--print-shade) + 0.1);
+      }
+      &:is([data-depth="1"], [data-depth="2"]) .photo-print::after {
+        opacity: var(--print-shade);
+      }
+      &[data-depth="0"] .photo-print::after {
+        opacity: 0;
+      }
+      &[inert] figcaption {
+        visibility: hidden;
+      }
+      &[data-depth="0"] .photo-print {
+        pointer-events: auto;
+        box-shadow:
+          0 12px 28px var(--print-shadow),
+          0 2px 6px #070e2238;
+      }
+    }
+  }
+  .photo-print {
     position: relative;
     display: grid;
     justify-items: center;
@@ -4905,23 +4971,10 @@ body:has(main.portfolio-home) {
     padding: clamp(8px, 2.6cqw, 13px);
     padding-bottom: 0;
     box-sizing: border-box;
-    transform: rotate(2.5deg);
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      background: var(--print-layer);
-      border: 1px solid var(--print-edge);
-      border-radius: 4px;
-      box-shadow: 0 6px 15px #070e2226;
-      transform: rotate(-8deg);
-    }
-    &::after {
-      background: var(--print-paper);
-      transform: none;
-    }
+    background: var(--print-paper);
+    border: 1px solid var(--print-edge);
+    border-radius: 4px;
+    box-shadow: 0 7px 18px #070e2238;
     img {
       position: static;
       width: auto;
@@ -4992,12 +5045,14 @@ body:has(main.portfolio-home) {
 }
 :root[saved-theme="light"] .home-photo-reel {
   --print-paper: #fffdf7;
-  --print-layer: #e8dfcb;
+  --print-shade: 0.16;
+  --print-shadow: #33251550;
   --print-edge: #cdbfa7;
   --print-text: #20293a;
   --print-link: #913c0b;
 }
 .home-brief {
+  overflow: clip;
   display: grid;
   grid-template-columns: 1.25fr 1fr;
   gap: 5%;

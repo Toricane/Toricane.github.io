@@ -92,9 +92,21 @@ function wireReel(root: ParentNode = document) {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
     const automatic = viewport.hasAttribute("data-reel-autoplay")
     const photos = [...viewport.querySelectorAll<HTMLElement>(".portfolio-coverflow__item")]
-    let current = 0
+    let current = Math.max(
+      0,
+      photos.findIndex((photo) => photo.dataset.depth === "0"),
+    )
 
-    let settle = 0
+    // The photo at depth zero owns focus and the story link.
+    const arrange = () => {
+      photos.forEach((photo, index) => {
+        const depth = (index - current + photos.length) % photos.length
+        photo.dataset.depth = String(depth)
+        photo.style.zIndex = String(photos.length - depth)
+        photo.inert = depth !== 0
+      })
+    }
+    let shuffle: Animation | undefined
     const move = (direction: number) => {
       if (!automatic) {
         viewport.scrollBy({
@@ -104,12 +116,31 @@ function wireReel(root: ParentNode = document) {
         return
       }
       if (photos.length < 2) return
+      shuffle?.cancel()
+      const outgoing = photos[current]
+      const restoreFocus = outgoing.contains(document.activeElement)
       current = (current + direction + photos.length) % photos.length
-
-      const left = photos[current].offsetLeft - photos[0].offsetLeft
-      const jump = Math.abs(left - viewport.scrollLeft) > viewport.clientWidth * 1.5
-      viewport.scrollTo({ left, behavior: motion.matches || jump ? "instant" : "smooth" })
-      onScroll()
+      const card = direction > 0 ? outgoing : photos[current]
+      const startPose = getComputedStyle(card).getPropertyValue("--pose")
+      arrange()
+      if (restoreFocus) photos[current].focus({ preventScroll: true })
+      if (!motion.matches) {
+        // Lift the print clear of the stack before changing its stacking order.
+        const endPose = getComputedStyle(card).getPropertyValue("--pose")
+        const lift = "translate(-38%, -8%) rotate(-18deg) scale(.95)"
+        const front = photos.length + 1
+        const reverse = direction < 0
+        shuffle = card.animate(
+          [
+            { transform: startPose, zIndex: reverse ? 0 : front },
+            { transform: lift, zIndex: reverse ? 0 : front, offset: 0.49 },
+            { transform: lift, zIndex: reverse ? front : 0, offset: 0.5 },
+            { transform: endPose, zIndex: reverse ? front : 0 },
+          ],
+          { duration: 560, easing: "ease-in-out" },
+        )
+      }
+      schedule()
     }
     const previousHandler = () => move(-1)
     const nextHandler = () => move(1)
@@ -144,25 +175,29 @@ function wireReel(root: ParentNode = document) {
         schedule()
       }, 6000)
     }
-    // Native swipes, tab navigation and resizing can change the visible photo.
-    // Wait for snap to settle before reconciling it with rapid button clicks.
-    const onScroll = () => {
-      clearTimeout(settle)
-      clearTimeout(timer)
-      settle = window.setTimeout(() => {
-        current = photos.reduce(
-          (best, item, i) =>
-            Math.abs(item.offsetLeft - photos[0].offsetLeft - viewport.scrollLeft) <
-            Math.abs(photos[best].offsetLeft - photos[0].offsetLeft - viewport.scrollLeft)
-              ? i
-              : best,
-          0,
-        )
-
-        schedule()
-      }, 160)
+    arrange()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
+      event.preventDefault()
+      move(event.key === "ArrowLeft" ? -1 : 1)
     }
-    viewport.addEventListener("scroll", onScroll, { passive: true })
+    let start: Touch | undefined
+    const onTouchStart = (event: TouchEvent) => {
+      start = event.touches.length === 1 ? event.touches[0] : undefined
+    }
+    const onTouchEnd = (event: TouchEvent) => {
+      if (!start) return
+      const dx = event.changedTouches[0].clientX - start.clientX
+      const dy = event.changedTouches[0].clientY - start.clientY
+      start = undefined
+      if (Math.abs(dx) > Math.max(35, Math.abs(dy))) {
+        event.preventDefault()
+        move(dx < 0 ? 1 : -1)
+      }
+    }
+    viewport.addEventListener("keydown", onKey)
+    viewport.addEventListener("touchstart", onTouchStart, { passive: true })
+    viewport.addEventListener("touchend", onTouchEnd)
     const updatePause = () => {
       if (pause) {
         pause.hidden = photos.length < 2
@@ -217,8 +252,10 @@ function wireReel(root: ParentNode = document) {
       clearTimeout(timer)
       observer?.disconnect()
       pause?.removeEventListener("click", togglePause)
-      clearTimeout(settle)
-      viewport.removeEventListener("scroll", onScroll)
+      shuffle?.cancel()
+      viewport.removeEventListener("keydown", onKey)
+      viewport.removeEventListener("touchstart", onTouchStart)
+      viewport.removeEventListener("touchend", onTouchEnd)
       viewport.removeEventListener("mouseenter", onEnter)
       viewport.removeEventListener("mouseleave", onLeave)
       viewport.removeEventListener("focusin", onFocus)

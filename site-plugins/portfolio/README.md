@@ -92,7 +92,7 @@ At wide desktop sizes, its insets follow the overview's content padding rather
 than fixed offsets into the cards. Archive routes use quiet text links. Detailed
 chapters and additional summaries use the full section width below the rail.
 
-The home coverflow advances every six seconds while visible. Hover and focus
+The home photo stack advances every six seconds while visible. The front print moves behind the other photos. Only the front print is interactive. Swipe or use the arrow keys to navigate. Hover and focus
 within the photo strip, hidden tabs, and overlays suspend it. Pause stops it
 until Play is chosen. Each themed print fits the original photo proportions.
 Reduced motion uses instant transitions. Navigation

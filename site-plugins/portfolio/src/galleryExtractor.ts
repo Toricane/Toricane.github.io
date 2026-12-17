@@ -39,10 +39,7 @@ async function loadOgCoverDataUrl(src: string): Promise<string | undefined> {
   const root = process.cwd()
   // Resize directly from the original to avoid loss from intermediate variants.
   const original = imageVariant(cleaned, "full")
-  const candidates = [
-    path.join(root, "content", original),
-    path.join(root, "public", original),
-  ]
+  const candidates = [path.join(root, "content", original), path.join(root, "public", original)]
 
   // Avoid static `import("sharp")` — tsup/esbuild rewrites it into a broken bundled chunk.
   type SharpPipeline = {
