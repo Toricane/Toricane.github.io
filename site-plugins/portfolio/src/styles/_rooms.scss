@@ -13,6 +13,21 @@
 [data-portfolio-collection="tags"] {
   --room: url("/assets/tags-room.png");
 }
+:root[saved-theme="light"] {
+  [data-portfolio-collection="projects"],
+  [data-room="projects"],
+  [data-section="projects"] {
+    --room: url("/assets/projects-room-day.png");
+  }
+  [data-portfolio-collection="awards"],
+  [data-room="awards"],
+  [data-section="awards"] {
+    --room: url("/assets/awards-room-day.png");
+  }
+  [data-portfolio-collection="tags"] {
+    --room: url("/assets/tags-room-day.png");
+  }
+}
 .portfolio-collection .collection-horizon {
   min-height: clamp(158px, 17vw, 225px);
   background: var(--portfolio-ink);
@@ -36,6 +51,15 @@
     max-width: 100%;
     height: clamp(54px, 6.4vw, 94px);
     filter: drop-shadow(0 5px var(--portfolio-rule));
+  }
+  h1.collection-horizon__words {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: 10px 22px;
+    svg {
+      height: clamp(36px, 4.8vw, 72px);
+    }
   }
   > p {
     font: 0.75rem var(--codeFont);
@@ -93,7 +117,8 @@
   margin-left: auto;
 }
 .portfolio-heading__actions :is(.portfolio-view-toggle, .portfolio-filter-toggle) {
-  border-radius: 3px;
+  border-radius: var(--portfolio-radius);
+  box-shadow: 0 2px 0 var(--portfolio-rule);
 }
 .portfolio-collection .portfolio-heading__actions button {
   min-height: 40px;
@@ -184,8 +209,9 @@
   }
   .portfolio-card h2 {
     -webkit-line-clamp: 3;
-    font-size: clamp(1.125rem, 1.7vw, 1.5rem);
-    letter-spacing: -0.035em;
+    font-size: clamp(1.125rem, 1.55vw, 1.4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
     line-height: 1.2;
     margin: 8px 0 0;
     text-shadow: none;
@@ -222,9 +248,13 @@
   a {
     display: flex;
     justify-content: space-between;
-    border-radius: 2px;
+    border-radius: var(--portfolio-radius);
     min-height: 44px;
     border-left: 3px solid var(--portfolio-copper);
+    box-shadow: 0 2px 0 var(--portfolio-rule);
+  }
+  a:is(:hover, :focus-visible) {
+    box-shadow: 0 2px 0 var(--portfolio-copper);
   }
 }
 .portfolio-collection :is(.portfolio-timeline__item > a, .portfolio-project-timeline__card) {
@@ -235,7 +265,7 @@
   border-left: 4px solid var(--portfolio-copper);
 }
 .portfolio-modal .portfolio-modal__panel {
-  border-radius: 5px;
+  border-radius: var(--portfolio-radius-lg);
   border-top: 3px solid var(--portfolio-copper);
 }
 .portfolio-entry-heading[data-section] {
@@ -252,10 +282,11 @@
     font-size: 0.8125rem;
   }
   h1 {
-    font-size: clamp(2rem, 4vw, 3.625rem);
+    font-size: clamp(2rem, 3.8vw, 3.35rem);
+    font-weight: 700;
     overflow-wrap: anywhere;
-    line-height: 1.04;
-    letter-spacing: -0.04em;
+    line-height: 1.06;
+    letter-spacing: -0.025em;
   }
   h1::after {
     content: none;
@@ -274,10 +305,11 @@
   }
   figure.portfolio-entry-cover {
     margin: 0;
-    border: 6px solid #fff4d9;
+    border: 6px solid var(--portfolio-frame);
+    outline: 1px solid var(--portfolio-frame-edge);
     box-shadow: 4px 5px var(--portfolio-rule);
-    border-radius: 2px;
-    background: #101327;
+    border-radius: var(--portfolio-radius-sm);
+    background: var(--portfolio-panel);
   }
   &:not(:has(figure))::before {
     content: "";
@@ -339,7 +371,8 @@
   isolation: isolate;
   overflow: hidden;
   min-height: 102px;
-  border-radius: 3px;
+  border-radius: var(--portfolio-radius);
+  box-shadow: 0 3px 0 var(--portfolio-rule);
   &::before {
     content: "";
     position: absolute;
@@ -353,12 +386,19 @@
     color: #fff1ce;
     text-shadow: 2px 2px #101327;
   }
+  &:is(:hover, :focus-visible) {
+    box-shadow: 0 3px 0 var(--portfolio-copper);
+  }
+}
+:root[saved-theme="light"] .portfolio-home .portfolio-section-links a[data-room] > span:last-child {
+  color: var(--portfolio-copper-soft);
+  text-shadow: 1px 1px var(--portfolio-panel);
 }
 .chapter-number {
   display: flex;
   align-items: center;
   gap: 14px;
-  font: 700 0.8rem var(--codeFont);
+  font: 600 0.8rem var(--codeFont);
   color: var(--portfolio-copper-soft);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -430,6 +470,13 @@
   .portfolio-collection .collection-horizon h1 svg {
     height: auto;
     width: 100%;
+  }
+  .portfolio-collection .collection-horizon h1.collection-horizon__words {
+    gap: 6px 12px;
+    svg {
+      height: clamp(28px, 8vw, 44px);
+      width: auto;
+    }
   }
   .portfolio-collection .collection-horizon::before {
     background-position: calc(100% + 58px) center;

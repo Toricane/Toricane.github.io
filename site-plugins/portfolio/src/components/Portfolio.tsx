@@ -1,4 +1,5 @@
-import { HarbourTitle, HarbourMap, Word } from "./Harbour"
+import { BitmapWords, HarbourTitle, HarbourMap, Word } from "./Harbour"
+import { canRenderBitmap } from "../bitmap"
 import type {
   QuartzComponent,
   QuartzComponentConstructor,
@@ -524,7 +525,6 @@ function CardMedia({
           <img
             src={image.src}
             alt={image.alt}
-
             loading={!lazy && index === 0 ? "eager" : "lazy"}
             decoding="async"
           />
@@ -980,6 +980,8 @@ function TagCollection({ tag, allFiles }: { tag: string; allFiles: PortfolioFile
   const items = portfolioEntries(allFiles)
     .filter((file) => fileMatchesTag(file, tag))
     .sort(compareTagGallery)
+  const heading = displayTagHeading(tag)
+  const useBitmap = canRenderBitmap(heading)
   const countLabelText =
     items.length === 1 ? "1 entry with this tag" : `${items.length} entries with this tag`
 
@@ -995,7 +997,12 @@ function TagCollection({ tag, allFiles }: { tag: string; allFiles: PortfolioFile
             ← Tags
           </a>
           <p>{countLabelText}</p>
-          <h1>{displayTagHeading(tag)}</h1>
+          <h1
+            class={useBitmap ? "collection-horizon__words" : undefined}
+            aria-label={useBitmap ? heading : undefined}
+          >
+            {useBitmap ? <BitmapWords text={heading} /> : heading}
+          </h1>
         </div>
       </div>
       {items.length === 0 ? (
@@ -1620,7 +1627,9 @@ function HomeProjects({ allFiles }: { allFiles: PortfolioFile[] }) {
       aria-labelledby="selected-projects-title"
     >
       <header class="portfolio-home-projects__heading">
-        <h2 id="selected-projects-title">Selected projects</h2>
+        <h2 id="selected-projects-title" class="home-landmark-title" aria-label="Selected projects">
+          <BitmapWords text="Selected projects" />
+        </h2>
         <dl class="portfolio-home-projects__stats">
           {stats.map(({ label, value, href }) => (
             <div>

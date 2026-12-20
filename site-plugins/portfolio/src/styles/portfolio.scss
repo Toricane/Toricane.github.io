@@ -22,8 +22,10 @@
   --portfolio-copper-soft: #f0bc86;
   --portfolio-on-accent: #0f161e;
   --portfolio-copper-hover: #f0bc86;
-  --portfolio-grid: rgba(147, 164, 181, 0.065);
+  --portfolio-grid: rgba(147, 164, 181, 0.035);
   --portfolio-modal-surface: #101929;
+  --portfolio-frame: #fff4d9;
+  --portfolio-frame-edge: #394962;
   --portfolio-menu-shadow: rgba(4, 8, 12, 0.45);
   --portfolio-shadow: rgba(0, 0, 0, 0.28);
   --portfolio-gold-rgb: 255, 215, 0;
@@ -49,7 +51,9 @@
   --portfolio-space-6: 24px;
   --portfolio-space-7: 32px;
   --portfolio-space-8: 48px;
-  --portfolio-radius: 8px;
+  --portfolio-radius-sm: 2px;
+  --portfolio-radius: 4px;
+  --portfolio-radius-lg: 6px;
 }
 
 :root[saved-theme="light"] {
@@ -64,8 +68,10 @@
   --portfolio-copper-soft: #ad3f06;
   --portfolio-on-accent: #0f161e;
   --portfolio-copper-hover: #d58a4b;
-  --portfolio-grid: rgba(52, 68, 81, 0.045);
+  --portfolio-grid: rgba(52, 68, 81, 0.025);
   --portfolio-modal-surface: #fdfcf9;
+  --portfolio-frame: #fffdf7;
+  --portfolio-frame-edge: #cdbfa7;
   --portfolio-menu-shadow: rgba(32, 43, 53, 0.12);
   --portfolio-shadow: rgba(32, 43, 53, 0.1);
   --portfolio-gold-rgb: 205, 159, 38;
@@ -207,8 +213,8 @@ body {
   color: var(--portfolio-frost);
   font-family: var(--headerFont);
   font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -245,7 +251,7 @@ body {
   color: var(--portfolio-steel);
   background: transparent;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--portfolio-radius);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -269,7 +275,7 @@ body {
   left: 3px;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: var(--portfolio-radius-sm);
   background: var(--portfolio-copper);
   transform: translateX(28px);
 }
@@ -354,7 +360,7 @@ body {
   align-items: center;
   padding: 0 var(--portfolio-space-3);
   color: var(--portfolio-steel);
-  border-radius: 6px;
+  border-radius: var(--portfolio-radius);
   font-family: var(--codeFont);
   font-size: 0.75rem;
   font-weight: 500;
@@ -457,7 +463,7 @@ body {
   align-items: center;
   padding: 0 var(--portfolio-space-3);
   color: var(--portfolio-steel);
-  border-radius: 6px;
+  border-radius: var(--portfolio-radius);
   font-family: var(--codeFont);
   font-size: 0.75rem;
   font-weight: 500;
@@ -775,7 +781,7 @@ body {
   color: var(--portfolio-frost);
   background: color-mix(in srgb, var(--portfolio-panel) 88%, var(--portfolio-ink));
   border: 1px solid var(--portfolio-rule);
-  border-radius: 999px;
+  border-radius: var(--portfolio-radius);
   font-family: var(--codeFont);
   font-size: 0.75rem;
   font-weight: 500;
@@ -877,9 +883,9 @@ body {
   color: var(--portfolio-frost);
   font-family: var(--headerFont);
   font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: 620;
-  letter-spacing: -0.03em;
-  line-height: 0.94;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
 }
 
 .portfolio-home-copy h1 {
@@ -1150,7 +1156,7 @@ html.portfolio-lightbox-open .portfolio-tap-bar {
 .newsletter-card {
   background: color-mix(in srgb, var(--portfolio-panel) 94%, transparent);
   border: 1px solid var(--portfolio-rule);
-  border-radius: 14px;
+  border-radius: var(--portfolio-radius-lg);
 }
 
 .portfolio-coverflow {
@@ -1178,10 +1184,10 @@ html.portfolio-lightbox-open .portfolio-tap-bar {
   height: 36px;
   padding: 0;
   color: var(--portfolio-frost);
-  background: color-mix(in srgb, var(--portfolio-ink) 55%, transparent);
+  background: var(--portfolio-panel);
   border: 1px solid var(--portfolio-rule);
-  border-radius: 999px;
-  backdrop-filter: blur(6px);
+  border-radius: var(--portfolio-radius);
+  box-shadow: 0 2px 0 var(--portfolio-rule);
   cursor: pointer;
 }
 
@@ -1189,6 +1195,7 @@ html.portfolio-lightbox-open .portfolio-tap-bar {
   color: var(--portfolio-on-accent);
   background: var(--portfolio-copper);
   border-color: var(--portfolio-copper);
+  box-shadow: 0 2px 0 var(--portfolio-copper);
 }
 
 .portfolio-coverflow__viewport {
@@ -1214,7 +1221,7 @@ html.portfolio-lightbox-open .portfolio-tap-bar {
   color: inherit;
   text-decoration: none;
   background: var(--portfolio-coverflow-surface);
-  border-radius: 16px;
+  border-radius: var(--portfolio-radius);
   // Shadows are clipped by the scroller and create a gray strip below the fade.
   box-shadow: none;
   cursor: pointer;
@@ -1313,7 +1320,7 @@ a.portfolio-coverflow__item {
   height: 100%;
   min-height: 140px;
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: var(--portfolio-radius);
   background: var(--portfolio-raised);
 }
 
@@ -1760,7 +1767,7 @@ body[data-slug="coverflow"] .portfolio-footer {
   color: var(--portfolio-steel);
   background: var(--portfolio-raised);
   border: 1px solid var(--portfolio-rule);
-  border-radius: 4px;
+  border-radius: var(--portfolio-radius-sm);
   font-family: var(--codeFont);
   font-size: 0.5625rem;
   letter-spacing: 0.04em;
@@ -2870,7 +2877,8 @@ body:has(.portfolio-collection) .center.full-width > .popover-hint,
   width: 148px;
   padding: 12px;
   border: 1px solid var(--portfolio-rule);
-  border-radius: 10px;
+  border-radius: var(--portfolio-radius);
+  box-shadow: 0 3px 0 var(--portfolio-rule);
   background: var(--portfolio-modal-surface);
 }
 
@@ -2959,7 +2967,8 @@ body:has(.portfolio-collection) .center.full-width > .popover-hint,
   color: var(--portfolio-frost);
   background: color-mix(in srgb, var(--portfolio-panel) 88%, transparent);
   border: 1px solid var(--portfolio-rule);
-  border-radius: 999px;
+  border-radius: var(--portfolio-radius);
+  box-shadow: 0 2px 0 var(--portfolio-rule);
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
@@ -2973,6 +2982,7 @@ body:has(.portfolio-collection) .center.full-width > .popover-hint,
   color: var(--portfolio-on-accent);
   background: var(--portfolio-copper);
   border-color: var(--portfolio-copper);
+  box-shadow: 0 2px 0 var(--portfolio-copper);
 }
 .portfolio-modal__controls button:disabled {
   opacity: 0.35;
@@ -2980,6 +2990,7 @@ body:has(.portfolio-collection) .center.full-width > .popover-hint,
   color: var(--portfolio-steel);
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
 }
 
 .portfolio-modal__panel {
@@ -3001,6 +3012,8 @@ body:has(.portfolio-collection) .center.full-width > .popover-hint,
   flex: 1 1 auto;
   overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-color: var(--portfolio-rule) transparent;
+  scrollbar-width: thin;
   padding: var(--portfolio-space-6);
   padding-bottom: calc(var(--portfolio-space-8) * 2 + var(--portfolio-space-4));
   scroll-padding-bottom: calc(var(--portfolio-space-8) * 2);
@@ -3079,8 +3092,18 @@ body:has(.portfolio-collection) .center.full-width > .popover-hint,
 
 .portfolio-modal__content .portfolio-coverflow,
 .center.full-width > article .portfolio-coverflow {
+  display: flex;
+  flex-direction: column;
   margin-top: var(--portfolio-space-3);
   padding: var(--portfolio-space-3);
+}
+
+.portfolio-modal__content .portfolio-coverflow__controls,
+.center.full-width > article .portfolio-coverflow__controls {
+  position: static;
+  order: 2;
+  justify-content: center;
+  margin-top: var(--portfolio-space-3);
 }
 
 .portfolio-modal__content .portfolio-coverflow__item {
@@ -3126,13 +3149,15 @@ a.internal.portfolio-bookmark {
   color: var(--portfolio-frost);
   background: color-mix(in srgb, var(--portfolio-raised) 88%, transparent);
   border: 1px solid var(--portfolio-rule);
-  border-radius: 10px;
+  border-radius: var(--portfolio-radius);
+  box-shadow: 0 2px 0 var(--portfolio-rule);
   line-height: normal;
   font-weight: 400;
   text-decoration: none;
   transition:
     border-color 160ms ease,
     background 160ms ease,
+    box-shadow 160ms ease,
     transform 160ms ease;
 }
 
@@ -3140,6 +3165,7 @@ a.internal.portfolio-bookmark {
   color: var(--portfolio-frost);
   border-color: var(--portfolio-copper);
   background: color-mix(in srgb, var(--portfolio-copper) 10%, var(--portfolio-raised));
+  box-shadow: 0 2px 0 var(--portfolio-copper);
   transform: translateY(-1px);
 }
 
@@ -3177,7 +3203,7 @@ a.internal.portfolio-bookmark {
   color: var(--portfolio-steel);
   background: color-mix(in srgb, var(--portfolio-ink) 45%, transparent);
   border: 1px solid var(--portfolio-rule);
-  border-radius: 8px;
+  border-radius: 3px;
   font-size: 0.9rem;
   line-height: 1;
 }
@@ -3259,7 +3285,8 @@ a.internal.portfolio-bookmark {
   color: var(--portfolio-frost);
   background: color-mix(in srgb, var(--portfolio-panel) 88%, transparent);
   border: 1px solid var(--portfolio-rule);
-  border-radius: 999px;
+  border-radius: var(--portfolio-radius);
+  box-shadow: 0 2px 0 var(--portfolio-rule);
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
@@ -3289,7 +3316,7 @@ a.internal.portfolio-bookmark {
   max-width: 100%;
   max-height: calc(100svh - 6rem);
   margin: 0 auto;
-  border-radius: 12px;
+  border-radius: var(--portfolio-radius-lg);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
   object-fit: contain;
 }
@@ -3747,7 +3774,7 @@ body:has(main.portfolio-home) {
     max-width: 28ch;
     margin: 0;
     color: var(--portfolio-frost);
-    font: 620 clamp(1.75rem, 3.2vw, 2.75rem)/1.15 var(--headerFont);
+    font: 700 clamp(1.75rem, 3.2vw, 2.75rem)/1.12 var(--headerFont);
     letter-spacing: -0.025em;
     text-wrap: balance;
   }
@@ -3798,32 +3825,6 @@ body:has(main.portfolio-home) {
 .portfolio-home .portfolio-section-links {
   margin: 0;
   max-width: 420px;
-}
-.home-hero-photo {
-  min-width: 0;
-  margin: 0;
-}
-.home-hero-photo img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 12px;
-  outline: 1px solid oklch(1 0 0 / 0.1);
-  outline-offset: -1px;
-}
-.home-hero-photo figcaption {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--portfolio-space-2);
-  padding-block: var(--portfolio-space-3);
-  color: var(--portfolio-steel);
-  font: 0.75rem/1.5 var(--codeFont);
-}
-.home-hero-photo figcaption span {
-  font-family: var(--bodyFont);
 }
 
 .portfolio-home-projects {
@@ -4129,9 +4130,6 @@ body:has(main.portfolio-home) {
   margin-inline: auto;
 }
 
-:root[saved-theme="light"] .home-hero-photo img {
-  outline-color: oklch(0 0 0 / 0.1);
-}
 @media (hover: hover) {
   .home-project a:hover,
   .home-chapter a:hover {
@@ -4177,13 +4175,6 @@ body:has(main.portfolio-home) {
   }
   .portfolio-home-markdown p {
     font-size: 1rem;
-  }
-  .home-hero-photo img {
-    max-height: 280px;
-    aspect-ratio: 3 / 2;
-  }
-  .home-hero-photo figcaption span {
-    display: none;
   }
   .portfolio-home-section {
     padding-block: 44px;
@@ -4409,6 +4400,7 @@ body:has(main.portfolio-home) {
   background: var(--portfolio-raised);
   border: 1px solid var(--portfolio-rule);
   border-radius: var(--portfolio-radius);
+  box-shadow: 0 3px 0 var(--portfolio-rule);
   font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
@@ -4468,6 +4460,7 @@ body:has(main.portfolio-home) {
     background: var(--portfolio-panel);
     border: 1px solid var(--portfolio-rule);
     border-radius: var(--portfolio-radius);
+    box-shadow: 0 3px 0 var(--portfolio-rule);
     color: var(--portfolio-frost);
     text-decoration: none;
   }
@@ -4589,6 +4582,7 @@ body:has(main.portfolio-home) {
     background: var(--portfolio-panel);
     border: 1px solid var(--portfolio-rule);
     border-radius: var(--portfolio-radius);
+    box-shadow: 0 3px 0 var(--portfolio-rule);
     font-size: 0.9375rem;
     font-weight: 600;
     text-decoration: none;
@@ -4597,6 +4591,7 @@ body:has(main.portfolio-home) {
     color: var(--portfolio-on-accent);
     background: var(--portfolio-copper);
     border-color: var(--portfolio-copper);
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--portfolio-copper) 48%, var(--portfolio-ink));
     &::after {
       content: "↗";
       margin-inline-start: 12px;
@@ -4828,6 +4823,7 @@ body:has(main.portfolio-home) {
   }
   .home-milestone > a:hover {
     border-color: var(--portfolio-copper);
+    box-shadow: 0 3px 0 var(--portfolio-copper);
   }
   .home-milestone > a:hover h3 span {
     color: var(--portfolio-copper-soft);
@@ -4836,6 +4832,7 @@ body:has(main.portfolio-home) {
     color: var(--portfolio-on-accent);
     background: var(--portfolio-copper);
     border-color: var(--portfolio-copper);
+    box-shadow: 0 3px 0 var(--portfolio-copper);
   }
 }
 
@@ -4857,11 +4854,13 @@ body:has(main.portfolio-home) {
 body:has(main.portfolio-home) {
   overflow-x: clip;
 }
-// The paper and controls stay still while the photographs snap into the frame.
+// The paper and controls stay still while the active photograph deals cleanly.
 .home-photo-reel {
   --print-paper: #202d43;
-  --print-shade: 0.32;
+  --print-veil: #0c1321;
+  --print-shade: 0.24;
   --print-shadow: #02081799;
+  --print-back-shadow: #070e2248;
   --print-edge: #394962;
   --print-text: #f7f2e7;
   --print-link: #ffb577;
@@ -4879,7 +4878,7 @@ body:has(main.portfolio-home) {
     gap: 0;
     padding: 0;
     align-items: center;
-    height: calc(min(75cqw, 390px) + 114px);
+    height: calc(min(72cqw, 360px) + 96px);
     overscroll-behavior-inline: contain;
   }
   .portfolio-coverflow__item {
@@ -4900,34 +4899,80 @@ body:has(main.portfolio-home) {
     isolation: isolate;
     overflow: visible;
     touch-action: pan-y pinch-zoom;
-    height: calc(98cqw + 114px);
+    height: calc(min(76cqw, 380px) + 104px);
     grid-template-rows: minmax(0, 1fr);
     .portfolio-coverflow__item {
       grid-area: 1 / 1;
       width: 100%;
-      padding: 0 13%;
+      padding: 0 11%;
       pointer-events: none;
-      transform: var(--pose);
-      // Anchor the back prints by their upper edges so a portrait cannot
-      // bury the shorter landscape prints behind it.
-      --pose: translate(0, calc(36% - 49cqw)) scale(0.72);
+      --slot-x: -8%;
+      --slot-rot: -6deg;
+      --depth-x: 1.3;
+      --depth-y: -11%;
+      --depth-scale: 0.8;
+      transform: translate3d(calc(var(--slot-x) * var(--depth-x)), var(--depth-y), 0)
+        rotate(var(--slot-rot)) scale(var(--depth-scale));
+      &:nth-child(6n + 1) {
+        --slot-x: -8%;
+        --slot-rot: -6deg;
+      }
+      &:nth-child(6n + 2) {
+        --slot-x: 8.5%;
+        --slot-rot: 5.5deg;
+      }
+      &:nth-child(6n + 3) {
+        --slot-x: -5%;
+        --slot-rot: -3.5deg;
+      }
+      &:nth-child(6n + 4) {
+        --slot-x: 5.5%;
+        --slot-rot: 4deg;
+      }
+      &:nth-child(6n + 5) {
+        --slot-x: -2.5%;
+        --slot-rot: -1.8deg;
+      }
+      &:nth-child(6n + 6) {
+        --slot-x: 2.5%;
+        --slot-rot: 2deg;
+      }
       &[data-depth="0"] {
-        --pose: translateY(9cqw) rotate(2deg);
+        transform: translate3d(0%, 4%, 0) rotate(0deg) scale(1);
       }
       &[data-depth="1"] {
-        --pose: translate(-21%, calc(39% - 22cqw)) rotate(-16deg) scale(0.78);
+        --depth-x: 1;
+        --depth-y: -2%;
+        --depth-scale: 0.94;
       }
       &[data-depth="2"] {
-        --pose: translate(21%, calc(39% - 22cqw)) rotate(16deg) scale(0.78);
+        --depth-x: 1.12;
+        --depth-y: -5%;
+        --depth-scale: 0.9;
       }
       &[data-depth="3"] {
-        --pose: translate(-13%, calc(37% - 36cqw)) rotate(-10deg) scale(0.74);
+        --depth-x: 1.2;
+        --depth-y: -7.5%;
+        --depth-scale: 0.86;
       }
       &[data-depth="4"] {
-        --pose: translate(13%, calc(37% - 36cqw)) rotate(10deg) scale(0.74);
+        --depth-x: 1.26;
+        --depth-y: -9.5%;
+        --depth-scale: 0.83;
+      }
+      &[data-shuffle="out-next"] {
+        transform: translate3d(-34%, -2%, 0) rotate(-9deg) scale(0.95);
+      }
+      &[data-shuffle="out-prev"] {
+        transform: translate3d(34%, -2%, 0) rotate(9deg) scale(0.94);
       }
       @media (prefers-reduced-motion: no-preference) {
-        transition: transform 480ms ease;
+        transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      &[data-shuffle] {
+        @media (prefers-reduced-motion: no-preference) {
+          transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
       }
       .photo-print::after {
         content: "";
@@ -4935,16 +4980,22 @@ body:has(main.portfolio-home) {
         inset: 0;
         border-radius: inherit;
         pointer-events: none;
-        background: #071024;
-        opacity: calc(var(--print-shade) + 0.2);
+        background: var(--print-veil);
+        opacity: calc(var(--print-shade) + 0.3);
         @media (prefers-reduced-motion: no-preference) {
-          transition: opacity 380ms ease;
+          transition: opacity 280ms ease;
         }
       }
-      &:is([data-depth="3"], [data-depth="4"]) .photo-print::after {
+      &[data-depth="4"] .photo-print::after {
+        opacity: calc(var(--print-shade) + 0.24);
+      }
+      &[data-depth="3"] .photo-print::after {
+        opacity: calc(var(--print-shade) + 0.17);
+      }
+      &[data-depth="2"] .photo-print::after {
         opacity: calc(var(--print-shade) + 0.1);
       }
-      &:is([data-depth="1"], [data-depth="2"]) .photo-print::after {
+      &[data-depth="1"] .photo-print::after {
         opacity: var(--print-shade);
       }
       &[data-depth="0"] .photo-print::after {
@@ -4957,7 +5008,7 @@ body:has(main.portfolio-home) {
         pointer-events: auto;
         box-shadow:
           0 12px 28px var(--print-shadow),
-          0 2px 6px #070e2238;
+          0 2px 6px var(--print-back-shadow);
       }
     }
   }
@@ -4974,13 +5025,13 @@ body:has(main.portfolio-home) {
     background: var(--print-paper);
     border: 1px solid var(--print-edge);
     border-radius: 4px;
-    box-shadow: 0 7px 18px #070e2238;
+    box-shadow: 0 5px 14px var(--print-back-shadow);
     img {
       position: static;
       width: auto;
       max-width: 100%;
       height: auto;
-      max-height: min(75cqw, 390px);
+      max-height: min(72cqw, 360px);
       object-fit: contain;
       border-radius: 2px;
       filter: none;
@@ -5017,7 +5068,7 @@ body:has(main.portfolio-home) {
   }
   @container (max-width: 380px) {
     .portfolio-coverflow__viewport {
-      height: calc(75cqw + 136px);
+      height: calc(72cqw + 124px);
     }
     .photo-print figcaption {
       gap: 6px 4px;
@@ -5036,6 +5087,7 @@ body:has(main.portfolio-home) {
   .portfolio-coverflow__controls {
     position: static;
     justify-content: center;
+    margin-top: 8px;
     gap: 12px;
     button {
       font: 1.25rem var(--bodyFont);
@@ -5045,8 +5097,10 @@ body:has(main.portfolio-home) {
 }
 :root[saved-theme="light"] .home-photo-reel {
   --print-paper: #fffdf7;
-  --print-shade: 0.16;
-  --print-shadow: #33251550;
+  --print-veil: #f8f5ec;
+  --print-shade: 0.38;
+  --print-shadow: rgba(32, 43, 53, 0.14);
+  --print-back-shadow: rgba(32, 43, 53, 0.07);
   --print-edge: #cdbfa7;
   --print-text: #20293a;
   --print-link: #913c0b;
@@ -5080,17 +5134,13 @@ body:has(main.portfolio-home) {
     border-top: 1px solid var(--portfolio-rule);
   }
   h2 {
-    letter-spacing: -0.045em;
+    letter-spacing: -0.025em;
   }
 }
 .portfolio-heading h1,
 .portfolio-entry-heading h1 {
-  letter-spacing: -0.05em;
+  letter-spacing: -0.025em;
   line-height: 1.05;
-  &::after {
-    content: ".";
-    color: var(--portfolio-copper);
-  }
 }
 .portfolio-heading h1 {
   font-size: clamp(2rem, 5vw, 4.5rem);

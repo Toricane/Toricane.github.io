@@ -106,7 +106,22 @@ function wireReel(root: ParentNode = document) {
         photo.inert = depth !== 0
       })
     }
-    let shuffle: Animation | undefined
+    let shuffleTimer: ReturnType<typeof setTimeout> | undefined
+    let pendingIndex: number | null = null
+    const clearShuffle = (commit = false) => {
+      if (shuffleTimer) {
+        clearTimeout(shuffleTimer)
+        shuffleTimer = undefined
+      }
+      for (const photo of photos) delete photo.dataset.shuffle
+      if (commit && pendingIndex !== null) {
+        current = pendingIndex
+        pendingIndex = null
+        arrange()
+      } else {
+        pendingIndex = null
+      }
+    }
     const move = (direction: number) => {
       if (!automatic) {
         viewport.scrollBy({
@@ -116,30 +131,32 @@ function wireReel(root: ParentNode = document) {
         return
       }
       if (photos.length < 2) return
-      shuffle?.cancel()
+      clearShuffle(true)
       const outgoing = photos[current]
       const restoreFocus = outgoing.contains(document.activeElement)
-      current = (current + direction + photos.length) % photos.length
-      const card = direction > 0 ? outgoing : photos[current]
-      const startPose = getComputedStyle(card).getPropertyValue("--pose")
-      arrange()
-      if (restoreFocus) photos[current].focus({ preventScroll: true })
-      if (!motion.matches) {
-        // Lift the print clear of the stack before changing its stacking order.
-        const endPose = getComputedStyle(card).getPropertyValue("--pose")
-        const lift = "translate(-38%, -8%) rotate(-18deg) scale(.95)"
-        const front = photos.length + 1
-        const reverse = direction < 0
-        shuffle = card.animate(
-          [
-            { transform: startPose, zIndex: reverse ? 0 : front },
-            { transform: lift, zIndex: reverse ? 0 : front, offset: 0.49 },
-            { transform: lift, zIndex: reverse ? front : 0, offset: 0.5 },
-            { transform: endPose, zIndex: reverse ? front : 0 },
-          ],
-          { duration: 560, easing: "ease-in-out" },
-        )
+      const nextIndex = (current + direction + photos.length) % photos.length
+      if (motion.matches) {
+        current = nextIndex
+        arrange()
+        if (restoreFocus) photos[current].focus({ preventScroll: true })
+        schedule()
+        return
       }
+      // Two-phase CSS transition (no cqw/zIndex in WAAPI) so Firefox/Zen, Safari,
+      // and Chrome animate identically: only the dealt card slides clear while the
+      // rest of the deck stays settled at its resting angles.
+      const card = direction > 0 ? outgoing : photos[nextIndex]
+      pendingIndex = nextIndex
+      card.style.zIndex = String(direction > 0 ? photos.length + 1 : 1)
+      card.dataset.shuffle = direction > 0 ? "out-next" : "out-prev"
+      shuffleTimer = setTimeout(() => {
+        shuffleTimer = undefined
+        current = nextIndex
+        pendingIndex = null
+        arrange()
+        delete card.dataset.shuffle
+        if (restoreFocus) photos[current].focus({ preventScroll: true })
+      }, 200)
       schedule()
     }
     const previousHandler = () => move(-1)
@@ -252,7 +269,7 @@ function wireReel(root: ParentNode = document) {
       clearTimeout(timer)
       observer?.disconnect()
       pause?.removeEventListener("click", togglePause)
-      shuffle?.cancel()
+      clearShuffle()
       viewport.removeEventListener("keydown", onKey)
       viewport.removeEventListener("touchstart", onTouchStart)
       viewport.removeEventListener("touchend", onTouchEnd)
@@ -2857,12 +2874,15 @@ function wireStoryGuide() {
     stops.append(stop)
     return link
   })
+  let active = -1
   const sync = () => {
     const i = Math.max(
       0,
       chapters.filter((chapter) => chapter.getBoundingClientRect().top <= innerHeight * 0.42)
         .length - 1,
     )
+    if (i === active) return
+    active = i
     current.textContent = links[i].textContent
     Array.from(stops.children).forEach((stop, index) => {
       if (index === i) stop.setAttribute("aria-current", "location")
@@ -2886,14 +2906,25 @@ function wireStoryGuide() {
       menu.querySelector("summary")!.focus()
     }
   }
+  let raf = 0
+  const onScroll = () => {
+    if (raf) return
+    raf = requestAnimationFrame(() => {
+      raf = 0
+      sync()
+    })
+  }
   const observer = new IntersectionObserver(sync, { rootMargin: "-35% 0px -55% 0px" })
   guide.hidden = false
   chapters.forEach((chapter) => observer.observe(chapter))
   sync()
+  window.addEventListener("scroll", onScroll, { passive: true })
   document.addEventListener("click", close)
   document.addEventListener("keydown", escape)
   ;(window as CleanupWindow).addCleanup?.(() => {
     observer.disconnect()
+    if (raf) cancelAnimationFrame(raf)
+    window.removeEventListener("scroll", onScroll)
     document.removeEventListener("click", close)
     document.removeEventListener("keydown", escape)
     guide.hidden = true

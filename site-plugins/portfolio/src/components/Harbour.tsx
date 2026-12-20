@@ -1,4 +1,4 @@
-import { bitmap } from "../bitmap"
+import { bitmap, canRenderBitmap } from "../bitmap"
 export function Word({ word }: { word: string }) {
   const { path, width } = bitmap(word)
   return (
@@ -10,6 +10,21 @@ export function Word({ word }: { word: string }) {
     >
       <path d={path} />
     </svg>
+  )
+}
+
+export function BitmapWords({ text }: { text: string }) {
+  if (!canRenderBitmap(text)) return <>{text}</>
+  const words = text.trim().split(/\s+/).filter(Boolean)
+  return (
+    <>
+      {words.map((word, index) => (
+        <>
+          {index > 0 && " "}
+          <Word word={word} />
+        </>
+      ))}
+    </>
   )
 }
 

@@ -18,15 +18,15 @@ configuration:
     cdnCaching: false
     typography:
       header:
-        name: Geologica
-        weights: [400, 700]
+        name: Space Grotesk
+        weights: [500, 700]
       body:
         name: IBM Plex Sans
-        weights: [400, 600]
+        weights: [400, 500, 600]
         includeItalic: false
       code:
         name: IBM Plex Mono
-        weights: [400]
+        weights: [400, 500, 600]
     colors:
       lightMode:
         light: "#f8f5ec"
