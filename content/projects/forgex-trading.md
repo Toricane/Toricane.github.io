@@ -17,25 +17,31 @@ tags:
 
 ## Overview
 
-ForgeX Trading lets traders test strategies against historical market data by replaying charts and placing simulated orders before risking real money. I built the initial trading terminal and market-data backend with Advay.
+ForgeX lets you step through historical prices, place simulated trades and review them in a journal. The tricky part was keeping the chart from revealing what happened next.
 
 ## Role and constraints
 
-As Founding Full-Stack Engineer, I did most of the initial coding and made the technical architecture decisions. Advay led the product vision, and I helped him contribute to the code through his AI agents. My involvement ran from May through August 2026 and included migration support and developer onboarding to hand off the platform.
+I built the first trading terminal in React and the market data service in Python and FastAPI. Advay led the product vision. I chose the architecture, implemented simulated buying and selling, and helped new developers take over the codebase.
 
-## Process
+## Keeping future prices off the chart
 
-I built the initial application, core buy/sell functionality, and chart replay using Python, FastAPI, and React, adding stable chart viewports, weekend context, chart synchronization, and journal refreshes.
+A candle summarizes prices over a period of time. Imagine pausing a five-minute chart at 10:02. If the chart loads the finished 10:00 candle, it gives away the next three minutes of trading.
 
-For historical market data, I implemented QuestDB time-series storage, batched candle ingestion, and incremental synchronization. Gap-filling and recency updates extended the available history without repeatedly loading existing data. I also added database backup, restore, and candle-merging tooling, integrated multiple AI providers, and documented deployment.
+When I worked on the TradingView integration, I kept the candle still forming out of the historical results. I sent updates for that candle separately, so the chart could move forward without resetting the trader’s view on every tick.
+
+I wrote tests for what happens at the edges of a replay. They check that future candles stay hidden, that a new interval gets a new timestamp and that an update to one timeframe stays off charts using other timeframes.
+
+## Filling gaps in market data
+
+The terminal needed older prices when someone scrolled back and recent prices when the database fell behind. I stored candles in QuestDB and updated them in batches. I limited each backfill or catch-up request to 30 days so a long gap couldn’t trigger a single oversized download.
+
+I also wrote a tool to import missing trading pairs from a backup without overwriting the data already on the machine.
 
 ## Result
 
-The platform served more than 150 users as reported in October 2026, following continued development after my initial build and handoff.
+By October 2026, the team reported more than 150 users, two months after my handoff.
 
-## Reflection
-
-> [Replace with: what you learned, what you would change, and what you would test next.]
+I documented how to deploy the app and helped with the migration. My last changes in August focused on chart replay. The team continued developing ForgeX after I left.
 
 ## Gallery
 

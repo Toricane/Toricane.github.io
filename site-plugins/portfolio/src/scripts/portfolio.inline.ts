@@ -24,7 +24,7 @@ const ENTRY_PATTERN = /^\/(projects|awards)\/([^/]+)\/?$/
 const TAP_STICKY_DISMISS_KEY = "portfolio:tap-sticky-dismissed"
 const TAP_LINKEDIN_FALLBACK = "https://linkedin.com/in/prajwal-prashanth"
 const TAP_PLACE_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} '\-]{0,39}$/u
-const TAP_MODEL_HINT_MS = 200
+
 const SESSION_GAP_MS = 20 * 60 * 1000
 const SESSION_HEARTBEAT_MS = 30 * 1000
 const SESSION_WHILE_MS = 7 * 24 * 60 * 60 * 1000
@@ -465,50 +465,33 @@ function buildCoverflow(images: EntryImage[], ariaLabel: string) {
   viewport.tabIndex = 0
 
   images.forEach((image, index) => {
-    const figure = document.createElement("figure")
-    figure.className = "portfolio-coverflow__item"
-    figure.dataset.portfolioLightbox = ""
-    figure.dataset.lightboxSrc = imageVariant(image.src, "full")
-    figure.dataset.lightboxCaption = image.alt
-    figure.setAttribute("role", "button")
-    figure.tabIndex = 0
-    figure.setAttribute("aria-label", image.alt ? `Expand ${image.alt}` : "Expand photo")
-
-    const img = document.createElement("img")
-    img.src = imageVariant(image.src, "small")
-    img.alt = image.alt
-    img.loading = index === 0 ? "eager" : "lazy"
-    img.decoding = "async"
-    if (index === 0) img.fetchPriority = "high"
-    figure.append(img)
-    if (image.alt) {
-      const caption = document.createElement("figcaption")
-      caption.textContent = image.alt
-      figure.append(caption)
-    }
-    viewport.append(figure)
+    viewport.append(buildPhotoFigure(image, "portfolio-coverflow__item", index === 0))
   })
 
   coverflow.append(controls, viewport)
   return coverflow
 }
 
-function buildInlineFigure(image: EntryImage) {
+function buildPhotoFigure(image: EntryImage, className: string, eager = false) {
   const figure = document.createElement("figure")
-  figure.className = "portfolio-inline-image"
-  figure.dataset.portfolioLightbox = ""
-  figure.dataset.lightboxSrc = imageVariant(image.src, "full")
-  figure.dataset.lightboxCaption = image.alt
-  figure.setAttribute("role", "button")
-  figure.tabIndex = 0
-  figure.setAttribute("aria-label", image.alt ? `Expand ${image.alt}` : "Expand photo")
+  figure.className = className
+
+  const button = document.createElement("button")
+  button.type = "button"
+  button.className = "portfolio-photo-trigger"
+  button.dataset.portfolioLightbox = ""
+  button.dataset.lightboxSrc = imageVariant(image.src, "full")
+  button.dataset.lightboxCaption = image.alt
+  button.setAttribute("aria-label", image.alt ? "Expand " + image.alt : "Expand photo")
 
   const img = document.createElement("img")
   img.src = imageVariant(image.src, "small")
-  img.alt = image.alt
-  img.loading = "lazy"
+  img.alt = ""
+  img.loading = eager ? "eager" : "lazy"
   img.decoding = "async"
-  figure.append(img)
+  if (eager) img.fetchPriority = "high"
+  button.append(img)
+  figure.append(button)
   if (image.alt) {
     const caption = document.createElement("figcaption")
     caption.textContent = image.alt
@@ -582,7 +565,9 @@ function enhanceInlineImages(root: ParentNode) {
     const images = group.flatMap(imagesIn)
     if (!images.length) continue
     const replacement =
-      images.length === 1 ? buildInlineFigure(images[0]) : buildCoverflow(images, "Photos")
+      images.length === 1
+        ? buildPhotoFigure(images[0], "portfolio-inline-image")
+        : buildCoverflow(images, "Photos")
     group[0].replaceWith(replacement)
     for (const extra of group.slice(1)) extra.remove()
   }
@@ -656,7 +641,61 @@ function enhanceEntryLinks(root: ParentNode) {
   }
 }
 
+// Keep the original link available if embeds are blocked. No third-party
+// requests until the visitor asks to play the demonstration.
+function enhanceDemos(root: ParentNode) {
+  const summary = root.querySelector(".portfolio-entry-summary")
+  if (!summary || summary.querySelector(".portfolio-demo")) return
+  const link = [...summary.querySelectorAll<HTMLAnchorElement>(".portfolio-entry-actions a")].find(
+    (a) =>
+      /demo/i.test(a.textContent || "") && /^(www\.)?youtube\.com$|^youtu\.be$/.test(a.hostname),
+  )
+  if (!link) return
+  const url = new URL(link.href)
+  const id = url.hostname === "youtu.be" ? url.pathname.slice(1) : url.searchParams.get("v")
+  if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) return
+  const details = document.createElement("details")
+  details.className = "portfolio-demo"
+  const toggle = document.createElement("summary")
+  toggle.textContent = "Watch demo here"
+  details.append(toggle)
+  details.addEventListener("toggle", () => {
+    if (!details.open) {
+      details.querySelector("iframe")?.remove()
+      return
+    }
+    const frame = document.createElement("iframe")
+    frame.src = "https://www.youtube-nocookie.com/embed/" + id
+    frame.title = (summary.querySelector("h1")?.textContent || "Project") + " demo"
+    frame.allowFullscreen = true
+    frame.referrerPolicy = "strict-origin-when-cross-origin"
+    details.append(frame)
+  })
+  link.textContent = "YouTube ↗"
+  summary.append(details)
+}
+
 function enhanceEntryContent(root: ParentNode = document) {
+  const notebook = root.querySelector("article h2#engineering-notebook")
+  if (notebook && !notebook.nextElementSibling?.matches(".notebook-sections")) {
+    const nav = document.createElement("nav")
+    nav.className = "notebook-sections"
+    nav.setAttribute("aria-label", "Notebook sections")
+    for (
+      let item = notebook.nextElementSibling;
+      item && item.tagName !== "H2";
+      item = item.nextElementSibling
+    ) {
+      if (item.tagName !== "H3" || !item.id) continue
+      const link = document.createElement("a")
+      link.href = "#" + item.id
+      link.dataset.entryLinksJump = ""
+      link.textContent = item.textContent?.trim() ?? ""
+      nav.append(link)
+    }
+    if (nav.childElementCount > 1) notebook.after(nav)
+  }
+  enhanceDemos(root)
   enhanceEntryGallery(root)
   enhanceInlineImages(root)
   enhanceEntryLinks(root)
@@ -1272,12 +1311,18 @@ async function fetchEntryContent(href: string) {
 
   const shell = document.createElement("div")
   shell.className = "portfolio-modal__content"
-  if (heading) shell.append(heading.cloneNode(true))
+  if (heading) {
+    const copy = heading.cloneNode(true) as HTMLElement
+    copy.removeAttribute("id")
+    shell.append(copy)
+  }
   if (article) {
     const body = article.cloneNode(true) as HTMLElement
     body.querySelector("[data-portfolio-entry-heading]")?.remove()
     shell.append(body)
   }
+  const related = doc.querySelector(".portfolio-related")
+  if (related) shell.append(related.cloneNode(true))
 
   shell.querySelectorAll(".portfolio-back").forEach((node) => node.remove())
 
@@ -1336,6 +1381,7 @@ function renderModal(direction?: -1 | 1) {
   const root = modalRoot()
   if (!root) return
 
+  root.querySelectorAll(".portfolio-demo iframe").forEach((frame) => frame.remove())
   root.querySelector(".portfolio-modal__scroll--outgoing")?.remove()
   let body = root.querySelector<HTMLElement>("[data-portfolio-modal-body]")
   if (body) feedbackAnimations.get(body)?.cancel()
@@ -1745,7 +1791,7 @@ function wireLightbox() {
 
     const target = event.target as HTMLElement | null
     const trigger = target?.closest?.("[data-portfolio-lightbox]") as HTMLElement | null
-    if (!trigger || trigger.closest("a[href]")) return
+    if (!trigger || trigger instanceof HTMLButtonElement || trigger.closest("a[href]")) return
     if (event.key !== "Enter" && event.key !== " ") return
 
     const src = trigger.dataset.lightboxSrc || trigger.querySelector("img")?.getAttribute("src")
@@ -1771,11 +1817,14 @@ function scrollToEntryLinks(trigger: HTMLElement) {
   )
   const scope: ParentNode = modalScroll ?? document
   const article = scope.querySelector("article")
+  const anchor = trigger.getAttribute("href")?.slice(1)
   const target =
-    article?.querySelector<HTMLElement>("h2#links") ??
-    [...(article?.querySelectorAll<HTMLElement>("h2") ?? [])].find(
-      (heading) => headingText(heading) === "links",
-    )
+    anchor && anchor !== "links"
+      ? article?.querySelector<HTMLElement>("#" + CSS.escape(anchor))
+      : (article?.querySelector<HTMLElement>("h2#links") ??
+        [...(article?.querySelectorAll<HTMLElement>("h2") ?? [])].find(
+          (heading) => headingText(heading) === "links",
+        ))
   if (!target) return
 
   const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -1802,12 +1851,18 @@ function wireEntryLinksJump() {
 
   const onClick = (event: MouseEvent) => {
     const trigger = (event.target as Element | null)?.closest<HTMLAnchorElement>(
-      "[data-entry-links-jump]",
+      "[data-entry-links-jump], .portfolio-skip",
     )
     if (!trigger) return
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     event.stopPropagation()
+    if (trigger.classList.contains("portfolio-skip")) {
+      const main = document.getElementById("main-content")
+      main?.focus({ preventScroll: true })
+      main?.scrollIntoView({ block: "start" })
+      return
+    }
     scrollToEntryLinks(trigger)
   }
 
@@ -2569,13 +2624,6 @@ function wireNavMenu() {
   })
 }
 
-type TapNavigatorUAData = {
-  getHighEntropyValues?: (hints: string[]) => Promise<{
-    model?: string
-    platform?: string
-  }>
-}
-
 let tapModeGeneration = 0
 let tapBannerObserver: IntersectionObserver | null = null
 
@@ -2586,84 +2634,10 @@ function linkedInHref() {
   return fromPage?.href || TAP_LINKEDIN_FALLBACK
 }
 
-function timeOfDayPhrase(date = new Date()) {
-  const hour = date.getHours()
-  if (hour < 5) return "tonight"
-  if (hour < 12) return "this morning"
-  if (hour < 17) return "this afternoon"
-  if (hour < 21) return "this evening"
-  return "tonight"
-}
-
 function placeFromSearch(params: URLSearchParams) {
   const raw = params.get("at")?.trim() ?? ""
   if (!raw || raw.length > 40 || !TAP_PLACE_PATTERN.test(raw)) return null
   return raw
-}
-
-function isGenericPlatform(value: string) {
-  return /^(android|ios|iphone|linux|windows|mac(?:os|intosh)?|chrome os)$/i.test(value.trim())
-}
-
-function looksLikeHardwareSku(model: string) {
-  return /^(SM-|LM-|XT\d)/i.test(model) || /^[A-Z0-9._-]{8,}$/i.test(model)
-}
-
-function sanitizeModel(model: string) {
-  const trimmed = model.trim()
-  if (!trimmed || trimmed === "K" || trimmed.length > 40) return null
-  if (!/^[\p{L}\p{N}][\p{L}\p{N} .'+-]{0,39}$/u.test(trimmed)) return null
-  if (isGenericPlatform(trimmed) || looksLikeHardwareSku(trimmed)) return null
-  return trimmed
-}
-
-function coarseDeviceLabel(ua: string) {
-  if (/iPhone/i.test(ua)) return "iPhone"
-  if (/Android/i.test(ua)) return "Android"
-  return null
-}
-
-function modelFromUserAgent(ua: string) {
-  const linux = ua.match(/\(Linux;\s*Android\s+[\d.]+;\s*([^;)]+?)(?:\s+Build\/[^;)]*)?\)/i)
-  if (linux) {
-    const cleaned = sanitizeModel(linux[1])
-    if (cleaned) return cleaned
-  }
-  const gecko = ua.match(/\(Android\s+[\d.]+;\s*(?:Mobile|Tablet);\s*(?!rv:)([^;)]+)/i)
-  if (gecko) {
-    const cleaned = sanitizeModel(gecko[1])
-    if (cleaned) return cleaned
-  }
-  return null
-}
-
-function pickDeviceLabel(
-  model: string | undefined,
-  platform: string | undefined,
-  fallback: string | null,
-) {
-  const fromModel = model ? sanitizeModel(model) : null
-  if (fromModel) return fromModel
-  if (fallback) return fallback
-  if (platform && /android/i.test(platform)) return "Android"
-  if (platform && /iphone|ios/i.test(platform)) return "iPhone"
-  return null
-}
-
-async function deviceLabel(fallback: string | null) {
-  const fromUa = modelFromUserAgent(navigator.userAgent)
-  const uaData = (navigator as Navigator & { userAgentData?: TapNavigatorUAData }).userAgentData
-  if (!uaData?.getHighEntropyValues) return fromUa ?? fallback
-  try {
-    const high = await Promise.race([
-      uaData.getHighEntropyValues(["model", "platform"]),
-      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), TAP_MODEL_HINT_MS)),
-    ])
-    if (!high) return fromUa ?? fallback
-    return pickDeviceLabel(high.model, high.platform, fromUa ?? fallback)
-  } catch {
-    return fromUa ?? fallback
-  }
 }
 
 type SessionRecord = {
@@ -2794,28 +2768,6 @@ function visitPhrase(count: number, longAbsence: boolean) {
   return longAbsence ? `${base} — it's been a while!` : `${base}!`
 }
 
-function tapCountPhrase(count: number) {
-  if (count === 2) return "Second tap!"
-  if (count === 3) return "Third tap!"
-  if (count === 4) return "Fourth tap!"
-  if (count === 5) return "Fifth tap!"
-  return `${ordinal(count)} tap!`
-}
-
-function composeTapGreeting(
-  visit: SessionRecord,
-  tap: SessionRecord,
-  time: string,
-  device: string | null,
-  place: string | null,
-) {
-  const meet = tapGreeting(time, device, place)
-  const returning = visitPhrase(visit.count, beenAWhile(visit))
-  if (!returning) return `${meet}!`
-  if (tap.count < 2) return `${returning} ${meet}!`
-  return `${returning} ${tapCountPhrase(tap.count)}`
-}
-
 function applyVisitHello(phrase: string) {
   const paragraph = document.querySelector(".portfolio-home-markdown > p")
   if (!paragraph) return
@@ -2844,14 +2796,6 @@ function applyVisitHello(phrase: string) {
     }
     node = walker.nextNode()
   }
-}
-
-function tapGreeting(time: string, device: string | null, place: string | null) {
-  const head = `Nice to meet you ${time}`
-  if (device && place) return `${head}, ${device} user, at ${place}`
-  if (device) return `${head}, ${device} user`
-  if (place) return `${head} at ${place}`
-  return head
 }
 
 function fillTapBanner(banner: HTMLAnchorElement, greeting: string) {
@@ -2984,7 +2928,7 @@ function mountTapBanner(href: string, greeting: string) {
   return banner
 }
 
-async function initHomeGreetings() {
+function initHomeGreetings() {
   const visit = touchSession(VISIT_SESSION_KEY)
   wireSessionHeartbeat()
 
@@ -3003,22 +2947,20 @@ async function initHomeGreetings() {
   document.documentElement.dataset.tap = "true"
 
   const href = linkedInHref()
-  const time = timeOfDayPhrase()
   const place = placeFromSearch(new URLSearchParams(location.search))
-  const coarse = modelFromUserAgent(navigator.userAgent) ?? coarseDeviceLabel(navigator.userAgent)
-  const banner = mountTapBanner(href, composeTapGreeting(visit, tap, time, coarse, place))
+  const greeting =
+    tap.count > 1
+      ? "Welcome back!"
+      : place
+        ? "Glad we connected at " + place + "!"
+        : "Glad we connected!"
+  const banner = mountTapBanner(href, greeting)
   mountTapSticky(href)
   if (banner) wireTapStickyVisibility(banner)
 
   ;(window as CleanupWindow).addCleanup?.(() => {
     if (generation === tapModeGeneration) clearTapMode()
   })
-
-  const device = await deviceLabel(coarse)
-  if (generation !== tapModeGeneration) return
-  if (device !== coarse) {
-    mountTapBanner(href, composeTapGreeting(visit, tap, time, device, place))
-  }
 }
 
 function wireThemeControls() {
@@ -3142,6 +3084,16 @@ function wireStoryGuide() {
   })
 }
 function initializePortfolio() {
+  const heading = document.querySelector(".portfolio-component > [data-portfolio-entry-heading]")
+  const article = document.querySelector(".center.full-width > article")
+  if (heading && article) {
+    const main = document.createElement("main")
+    main.className = "portfolio-reading"
+    article.before(main)
+    main.append(heading, article)
+    const related = document.querySelector(".portfolio-component > .portfolio-related")
+    if (related) main.append(related)
+  }
   wireStoryGuide()
   wireThemeControls()
   const disposeScene = mountHarbour()
@@ -3175,7 +3127,7 @@ function initializePortfolio() {
   }
   styleHomeProfileLinks()
   enhanceHomeBioIcons()
-  void initHomeGreetings()
+  initHomeGreetings()
 }
 
 document.addEventListener("nav", initializePortfolio)

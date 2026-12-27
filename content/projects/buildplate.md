@@ -20,15 +20,15 @@ Hardware projects need more than a resume line to show how something was designe
 
 ## Role and constraints
 
-I co-founded Buildplate and worked as a full-stack developer from June through August 2026, building the core web app.
+I co-founded Buildplate and built the sign-in flow, project editor, file uploads and recruiter search.
 
 ## Process
 
-I built authentication, project editing, uploads, and the talent directory. I also redesigned onboarding with searchable school and program fields and resumable setup, letting users save after entering a name and profile URL while still requiring a complete profile to publish.
+I separated saving a draft from publishing a profile. Students could enter just their name and profile URL, save their work and come back later. I made the school and program fields searchable and required a complete profile before publication.
 
 ## Result
 
-Launched the platform; users created 83 profiles and published 66 portfolios during my role.
+During my time at Buildplate, users created 83 profiles and published 66 portfolios.
 
 ## Reflection
 

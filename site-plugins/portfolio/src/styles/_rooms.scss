@@ -1267,11 +1267,11 @@
   max-width: 750px;
 }
 
-.center.full-width:has(.portfolio-entry-heading[data-section]) > article {
+:is(.center.full-width, .portfolio-reading):has(.portfolio-entry-heading[data-section]) > article {
   padding-block: var(--portfolio-space-5) var(--portfolio-space-7);
 }
 
-.center.full-width:has(.portfolio-entry-heading[data-section]) > article,
+:is(.center.full-width, .portfolio-reading):has(.portfolio-entry-heading[data-section]) > article,
 .portfolio-modal .portfolio-modal__content article {
   --entry-wide: 1040px;
   --entry-prose: 750px;
@@ -1316,7 +1316,7 @@
   scroll-margin-top: 20px;
 }
 
-.center.full-width > article,
+:is(.center.full-width, .portfolio-reading) > article,
 .portfolio-modal__content article {
   .portfolio-inline-image figcaption {
     color: var(--portfolio-steel);
@@ -1326,7 +1326,7 @@
   }
 }
 
-.center.full-width > article h2,
+:is(.center.full-width, .portfolio-reading) > article h2,
 .portfolio-modal__content article h2 {
   color: var(--portfolio-frost);
   font: 700 clamp(1.3rem, 2.2vw, 1.7rem)/1.25 var(--headerFont);
@@ -1334,7 +1334,7 @@
   text-transform: none;
 }
 
-.center.full-width > article h2[tabindex="-1"]:focus-visible,
+:is(.center.full-width, .portfolio-reading) > article h2[tabindex="-1"]:focus-visible,
 .portfolio-modal__content article h2[tabindex="-1"]:focus-visible {
   outline: 2px solid var(--portfolio-copper-soft);
   outline-offset: 4px;

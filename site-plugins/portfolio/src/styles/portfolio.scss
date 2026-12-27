@@ -174,12 +174,12 @@ body {
   width: 100%;
 }
 
-.center.full-width > article {
+:is(.center.full-width, .portfolio-reading) > article {
   order: 3;
 }
 
 .portfolio-footer {
-  order: 4;
+  order: 5;
   width: 100%;
 }
 
@@ -1336,7 +1336,7 @@ a.portfolio-coverflow__item {
   }
 }
 
-body[data-slug="coverflow"] .center.full-width > article,
+body[data-slug="coverflow"] :is(.center.full-width, .portfolio-reading) > article,
 body[data-slug="coverflow"] .portfolio-footer {
   display: none;
 }
@@ -2671,7 +2671,7 @@ body[data-slug="coverflow"] .portfolio-footer {
   line-height: 1.5;
 }
 
-.center.full-width > article {
+:is(.center.full-width, .portfolio-reading) > article {
   box-sizing: border-box;
   max-width: var(--portfolio-content-max);
   width: 100%;
@@ -2679,7 +2679,7 @@ body[data-slug="coverflow"] .portfolio-footer {
   padding-block: var(--portfolio-space-5) var(--portfolio-space-8);
 }
 
-.center.full-width > article h2 {
+:is(.center.full-width, .portfolio-reading) > article h2 {
   margin-top: var(--portfolio-space-7);
   padding-top: var(--portfolio-space-3);
   color: var(--portfolio-frost);
@@ -2689,38 +2689,38 @@ body[data-slug="coverflow"] .portfolio-footer {
 }
 
 /* Avoid double rule under entry heading (heading border-bottom + first h2 border-top). */
-.center.full-width > article h2:first-child {
+:is(.center.full-width, .portfolio-reading) > article h2:first-child {
   margin-top: 0;
   padding-top: 0;
   border-top: none;
 }
 
-.center.full-width > article p,
-.center.full-width > article li {
+:is(.center.full-width, .portfolio-reading) > article p,
+:is(.center.full-width, .portfolio-reading) > article li {
   color: var(--portfolio-frost);
   line-height: 1.65;
 }
 
-.center.full-width > article p {
+:is(.center.full-width, .portfolio-reading) > article p {
   margin: 0 0 var(--portfolio-space-5);
 }
 
-.center.full-width > article p:last-child {
+:is(.center.full-width, .portfolio-reading) > article p:last-child {
   margin-bottom: 0;
 }
 
-.center.full-width > article blockquote {
+:is(.center.full-width, .portfolio-reading) > article blockquote {
   margin: var(--portfolio-space-3) 0;
   padding: var(--portfolio-space-3);
   background: color-mix(in srgb, var(--portfolio-copper) 8%, var(--portfolio-panel));
   border-left: 2px solid var(--portfolio-copper);
 }
 
-.center.full-width > article blockquote p {
+:is(.center.full-width, .portfolio-reading) > article blockquote p {
   color: var(--portfolio-copper-soft);
 }
 
-.center.full-width > article img {
+:is(.center.full-width, .portfolio-reading) > article img {
   max-height: 480px;
   border: 1px solid var(--portfolio-rule);
   border-radius: 6px;
@@ -2749,7 +2749,9 @@ body[data-slug="coverflow"] .portfolio-footer {
   text-align: center;
 }
 
-body:has(.portfolio-home-shell) .center.full-width > article.portfolio-home,
+body:has(.portfolio-home-shell)
+  :is(.center.full-width, .portfolio-reading)
+  > article.portfolio-home,
 body:has(.portfolio-collection) .center.full-width > .popover-hint,
 .center.full-width > hr,
 .page-footer {
@@ -3033,7 +3035,7 @@ body:has(.portfolio-collection) .center.full-width > .popover-hint,
 }
 
 .portfolio-modal__content .portfolio-inline-image,
-.center.full-width > article .portfolio-inline-image {
+:is(.center.full-width, .portfolio-reading) > article .portfolio-inline-image {
   margin-top: var(--portfolio-space-3);
 
   &[data-portfolio-lightbox]:has(img[src$="-flow.svg"]) {
@@ -3047,7 +3049,7 @@ body:has(.portfolio-collection) .center.full-width > .popover-hint,
 }
 
 .portfolio-modal__content .portfolio-coverflow,
-.center.full-width > article .portfolio-coverflow {
+:is(.center.full-width, .portfolio-reading) > article .portfolio-coverflow {
   display: flex;
   flex-direction: column;
   margin-top: var(--portfolio-space-3);
@@ -3055,7 +3057,7 @@ body:has(.portfolio-collection) .center.full-width > .popover-hint,
 }
 
 .portfolio-modal__content .portfolio-coverflow__controls,
-.center.full-width > article .portfolio-coverflow__controls {
+:is(.center.full-width, .portfolio-reading) > article .portfolio-coverflow__controls {
   position: static;
   order: 2;
   justify-content: center;
@@ -3067,7 +3069,7 @@ body:has(.portfolio-collection) .center.full-width > .popover-hint,
 }
 
 .portfolio-modal__content .portfolio-coverflow__item img,
-.center.full-width > article .portfolio-coverflow__item img {
+:is(.center.full-width, .portfolio-reading) > article .portfolio-coverflow__item img {
   max-height: none !important;
   width: 100% !important;
   height: 100% !important;
@@ -3197,7 +3199,7 @@ a.internal.portfolio-bookmark {
   white-space: nowrap;
 }
 
-.center.full-width > article .portfolio-entry-links {
+:is(.center.full-width, .portfolio-reading) > article .portfolio-entry-links {
   max-width: var(--portfolio-content-max);
 }
 
@@ -3603,7 +3605,7 @@ a.internal.portfolio-bookmark {
     padding-block: var(--portfolio-space-5) var(--portfolio-space-6);
   }
 
-  .center.full-width > article {
+  :is(.center.full-width, .portfolio-reading) > article {
     padding-block: var(--portfolio-space-4) var(--portfolio-space-6);
   }
 
@@ -4785,10 +4787,7 @@ body:has(main.portfolio-home) {
 
 // Static archive panorama and no-script fallback.
 :root {
-  --harbour: url("/assets/harbour-night.png");
-}
-:root[saved-theme="light"] {
-  --harbour: url("/assets/harbour-day.png");
+  --harbour: url("/assets/vancouver-footer.webp");
 }
 .portfolio-nav__brand svg {
   margin-right: 10px;
@@ -4853,7 +4852,7 @@ body:has(main.portfolio-home) {
     position: absolute;
     inset: 0 0 0 30%;
     z-index: -1;
-    background: var(--harbour) center bottom / cover;
+    background: var(--harbour) center / cover;
     mask-image: linear-gradient(90deg, transparent, black 40%);
     image-rendering: pixelated;
     border-radius: 0 var(--portfolio-radius) var(--portfolio-radius) 0;
@@ -4882,3 +4881,103 @@ body:has(main.portfolio-home) {
 @include meta.load-css("harbour");
 @include meta.load-css("rooms");
 @include meta.load-css("home");
+
+.portfolio-related {
+  order: 4;
+  width: 100%;
+  max-width: 750px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem 2rem;
+  border-top: 1px solid var(--lightgray);
+  padding-block: 1.25rem 2rem;
+
+  h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  a {
+    display: grid;
+    align-content: start;
+    gap: 0.35rem;
+    color: var(--portfolio-copper-soft);
+  }
+  a:hover strong {
+    text-decoration: underline;
+  }
+  a > span {
+    color: var(--portfolio-frost);
+    font-weight: 400;
+    line-height: 1.5;
+    font-size: 0.95rem;
+  }
+}
+.popover-inner .portfolio-related,
+.search-layout .preview-inner .portfolio-related {
+  display: none;
+}
+
+@include meta.load-css("media-controls");
+.portfolio-reading {
+  order: 2;
+  min-width: 0;
+}
+.portfolio-skip {
+  position: fixed;
+  z-index: 9999;
+  left: 1rem;
+  top: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--portfolio-panel);
+  color: var(--portfolio-frost);
+}
+.portfolio-skip:not(:focus) {
+  transform: translateY(-200%);
+}
+#main-content {
+  scroll-margin-top: var(--portfolio-nav-height);
+}
+.portfolio-footer nav {
+  flex-wrap: wrap;
+}
+.portfolio-demo {
+  width: 100%;
+}
+.portfolio-demo summary {
+  cursor: pointer;
+  color: var(--portfolio-copper-soft);
+  padding-block: 0.7rem;
+  font-weight: 600;
+}
+.portfolio-demo iframe,
+.portfolio-reading video,
+.portfolio-modal__content video {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+  display: block;
+}
+.portfolio-reading #engineering-notebook ~ h3,
+.portfolio-modal__content #engineering-notebook ~ h3 {
+  scroll-margin-top: 5rem;
+}
+.portfolio-entry-heading__meta .entry-status {
+  color: var(--portfolio-frost);
+}
+
+.notebook-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--portfolio-copper-soft);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    font-size: 0.925rem;
+  }
+}

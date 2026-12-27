@@ -104,3 +104,11 @@ assert.ok(
 console.log(
   `Markdown coverage verified: ${pages} pages, ${redirects} aliases, ${paths.filter((filename) => filename.endsWith(".md")).length} Markdown endpoints, ${index.pages.length} searchable pages, and llms.txt.`,
 )
+
+const feed = await fs.readFile(path.join(output, "index.xml"), "utf8")
+assert.match(feed, /<rss version="2.0">/)
+assert.match(
+  feed,
+  /<item>\s*<title>[^<]+<\/title>\s*<link>https:\/\/[^/]+\/(projects|awards)\/[^<]+<\/link>/,
+  "Missing project or award RSS items",
+)

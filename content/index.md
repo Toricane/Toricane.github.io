@@ -49,7 +49,7 @@ I had a Raspberry Pi on hand and wanted to see what I could do with a camera and
 
 ### Four live demos in Vancouver
 
-The Pi could start speaking in under two seconds, but it sometimes misheard questions and web searches failed mid-demo. I fixed the search bugs and changed how I handled the microphone.
+The Pi could start speaking in under two seconds, but it sometimes misheard questions and web searches failed mid-demo. I fixed the search bugs and changed how I handled the microphone. I still needed feedback from people with visual impairments to understand when the hat would be useful.
 
 ### A smaller second prototype
 
@@ -133,7 +133,7 @@ Three weekend builds with teammates using AR captions and haptics, generated mat
 
 ## Let's build something useful
 
-If you're working on AI, software, or hardware, or have a question about something here, I'd like to hear from you.
+I’m interested in robotics and quantum computing. If you’re working on a project in either field and want to collaborate, I’d love to hear what you’re building. Questions about my projects are welcome too.
 
 [Email me](mailto:prajwal028@outlook.com) · [Resume](https://prajwal.is-a.dev/resume/) · [GitHub](https://github.com/Toricane) · [LinkedIn](https://linkedin.com/in/prajwal-prashanth)
 

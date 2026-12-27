@@ -4,7 +4,7 @@ description: "Modeled Waterfront Station emergency transport and shelter scenari
 when: "2026/09"
 from: "Data Intelligence for Smarter Communities"
 significance: spotlight
-role: "Databricks medallion pipeline, database schema, and emergency-response scenario design with Five Bars 3G"
+role: "I designed the database, built the Databricks pipeline and helped model crossing closures."
 outcome: "1st place and $3,000 team prize at Data Intelligence for Smarter Communities"
 tags:
   - hackathon
@@ -14,17 +14,23 @@ tags:
 
 ## Overview
 
-Our team, Five Bars 3G, built cell-safe for the Rogers, UBC, and Databricks hackathon to estimate how many people near Waterfront Station would need transport, shelter, or supplies if a crossing or transit route closed. The prototype turns synthetic cellular activity into minute-level crowd summaries layered over community hubs, road closures, and transit options.
+If a crossing closed, how many people near Waterfront Station would need a ride home or a place to stay? Our team, Five Bars 3G, built a dashboard for the Rogers, UBC, and Databricks hackathon to explore that question.
 
 ## Role and constraints
 
-I designed the database schema and Databricks medallion pipeline and helped develop the emergency-response scenario. Rogers, UBC, and Databricks supplied synthetic cellular attachment records for the challenge rather than live operational telemetry, so our scenario model had to keep its assumptions explicit.
+I designed the database schema and built the Databricks pipeline. The organizers supplied synthetic records of phones connecting to the network. Those records gave us a way to estimate activity near the station, but we had to make assumptions about where people would go.
 
-## Process
+## Engineering notebook
 
-Using Spark, SQL, Delta Lake, and Databricks, I built a medallion pipeline that aggregated 8,060,012 synthetic cellular attachment records into 437,760 minute-level activity rows by time and region. We mapped 36 home origins into four geographic buckets, and I checked that the four bucket counts reconciled back to the overall totals instead of assuming the rollup held.
+### Checking the four regions
 
-We layered those activity summaries with community hubs, road closures, and transit information so an operator could test how transport, shelter, and supply needs shift when specific crossings close.
+I used Spark, SQL and Delta Lake to turn 8,060,012 synthetic records into 437,760 rows summarizing activity by minute and region. We grouped 36 home origins into four regions. To check that grouping, I added up the counts for the four regions and compared the sum with the overall total.
+
+At 5 p.m. on July 22, 2026, the synthetic data showed 378 active sessions from the Waterfront area, 861 from elsewhere in Vancouver, 1,918 from the rest of Metro Vancouver and 1,215 from outside it. That adds up to [4,372 active sessions](https://github.com/Toricane/ubc-rogers-databricks-hackathon-team-1#dataset-and-demonstration). Across all 437,760 rows, the four counts always matched the total.
+
+### Closing a crossing
+
+The dashboard paired those counts with community hubs, road closures and transit options. We could close a crossing in the model and see how the estimated demand for transport, shelter and supplies changed.
 
 ## Result
 

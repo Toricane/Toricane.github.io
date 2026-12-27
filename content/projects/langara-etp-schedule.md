@@ -1,10 +1,11 @@
 ---
 title: "Langara Engineering Schedule Visualizer"
-description: "Filterable semester timetable for Langara’s Alpha, Beta, and Gamma engineering transfer cohorts."
+description: "Fall 2025 timetable for Langara’s Alpha, Beta, and Gamma engineering transfer cohorts."
 date: "2025-09-07"
 modified: "2025-09-11"
 from: "Independent / Langara College"
 significance: standard
+status: Archived timetable
 tags:
   - JavaScript
   - Education
@@ -38,7 +39,7 @@ Published the Fall 2025 schedule, including holiday exceptions and a marker that
 ## Links
 
 - [GitHub](https://github.com/Toricane/langara-etp-schedule)
-- [Website](https://prajwal.is-a.dev/langara-etp-schedule/)
+- [Open timetable](https://prajwal.is-a.dev/langara-etp-schedule/)
 
 <!-- Sources: https://github.com/Toricane/langara-etp-schedule
 Review: Dates use the first and last reviewed source commits (or first commit only for maintained work), rather than repository creation/push timestamps.  -->

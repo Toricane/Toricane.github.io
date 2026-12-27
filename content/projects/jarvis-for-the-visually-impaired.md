@@ -6,7 +6,8 @@ modified: 2024-12-19
 from: Independent / TKS
 significance: spotlight
 role: "I wired the hat, wrote its voice and vision software, and trained a wake-word model for the ESP32S3."
-outcome: "I won a $1,000 Ingenious+ Regional Award grant and demoed JARVIS at four Vancouver AI meetups and the TKS Showcase."
+outcome: "I demoed the prototype at four Vancouver AI meetups and the TKS Showcase. I still needed feedback from people with visual impairments."
+status: Prototype
 tags:
   - AI
   - Edge
@@ -24,15 +25,17 @@ For my TKS Focus project, I wired a camera, microphone, earphones, button and ba
 
 I wore the hat on stage at Vancouver AI in May. The mount was fragile, JARVIS sometimes misheard my questions, and web searches failed mid-demo.
 
-## Process
+## Engineering notebook
 
-### Early sketches
+### February 2, 2024 · Glasses
 
 I first sketched JARVIS as glasses with a Raspberry Pi on one arm, a battery on the other, and a camera on the bridge.
 
 ![Whiteboard sketch (February 2, 2024): glasses-mounted concept with a Raspberry Pi, camera, and battery.](/assets/jarvis-glasses-whiteboard-sketch.png)
 
-Later that month, I sketched how a question might turn into a spoken answer. I put stars next to steps that could slow it down, like deciding whether to search the web and reading a page.
+### February 29, 2024 · Planning the response
+
+I sketched how a question might turn into a spoken answer. I put stars next to steps that could slow it down, like deciding whether to search the web and reading a page.
 
 ![Whiteboard flowchart (February 29, 2024): early flow for activation, photo relevance filtering, optional web search, and speech output.](/assets/jarvis-architecture-whiteboard-flowchart.png)
 
@@ -40,17 +43,21 @@ Later that month, I sketched how a question might turn into a spoken answer. I p
 
 I used [Porcupine](https://github.com/Toricane/jarvis/blob/5b6644d50b2650d3344ea2ace66785984ffadced/voice.py#L60-L98) to listen for “Jarvis.” I could also tap the [button on the hat](https://github.com/Toricane/jarvis/blob/5b6644d50b2650d3344ea2ace66785984ffadced/button.py#L28-L65). Either way, the Pi took a photo and Azure transcribed my question.
 
-Gemini 1.5 Flash checked whether the photo was relevant. For a question like “What’s in front of me?” it used the photo to answer. Otherwise, I sent just the text to [Llama 3 70B on Groq](https://github.com/Toricane/jarvis/blob/5b6644d50b2650d3344ea2ace66785984ffadced/ai.py#L107-L135).
-
 ![JARVIS on the Raspberry Pi, August 28, 2024. The button monitor runs alongside the wake loop. Single questions and conversations share the same speech output.](/assets/jarvis-raspberry-pi-flow.svg)
 
 [Open the full-size flowchart (SVG)](/assets/jarvis-raspberry-pi-flow.svg) · [Raspberry Pi source code](https://github.com/Toricane/jarvis/tree/5b6644d50b2650d3344ea2ace66785984ffadced)
 
+### Raspberry Pi flowchart in words
+
+The button monitor ran alongside the microphone. A tap or the wake word started a question. If Azure returned no transcript, the Pi went back to listening.
+
+For a single question, Gemini 1.5 Flash checked whether the photo was relevant. For a question like “What’s in front of me?” it used the photo to answer. Otherwise, I sent just the text to [Llama 3 70B on Groq](https://github.com/Toricane/jarvis/blob/5b6644d50b2650d3344ea2ace66785984ffadced/ai.py#L107-L135).
+
 I only [searched Google](https://github.com/Toricane/jarvis/blob/5b6644d50b2650d3344ea2ace66785984ffadced/search.py#L195-L255) if the model said it needed more information. If the snippets fell short, the model could pick a page and extract the relevant text.
 
-To cut the wait, I [streamed the answer](https://github.com/Toricane/jarvis/blob/5b6644d50b2650d3344ea2ace66785984ffadced/main.py#L73-L187). At the first punctuation break, I sent the opening words to [Azure text-to-speech](https://github.com/Toricane/jarvis/blob/5b6644d50b2650d3344ea2ace66785984ffadced/azurespeech.py#L56-L71) on a background thread. I sent the rest when the stream finished.
-
 Saying “conversation mode” started a [separate chat loop](https://github.com/Toricane/jarvis/blob/5b6644d50b2650d3344ea2ace66785984ffadced/superfastconvo.py#L30-L149). I sent Llama the system prompt and everything I’d said in that chat, skipping the photo and web search. When the reply included a farewell, the Pi went back to listening for “Jarvis.”
+
+Both paths used the same speech output. To cut the wait, I [streamed the answer](https://github.com/Toricane/jarvis/blob/5b6644d50b2650d3344ea2ace66785984ffadced/main.py#L73-L187). At the first punctuation break, I sent the opening words to [Azure text-to-speech](https://github.com/Toricane/jarvis/blob/5b6644d50b2650d3344ea2ace66785984ffadced/azurespeech.py#L56-L71) on a background thread. I sent the rest when the stream finished.
 
 ### Shrinking JARVIS to an ESP32S3
 

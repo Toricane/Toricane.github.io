@@ -53,6 +53,7 @@ type Frontmatter = {
   tags?: string[]
   significance?: VisibleSignificance | "standard"
   from?: string
+  status?: string
   role?: string
   outcome?: string
   when?: string
@@ -994,6 +995,8 @@ function TagCollection({ tag, allFiles }: { tag: string; allFiles: PortfolioFile
 
   return (
     <main
+      id="main-content"
+      tabIndex={-1}
       class="portfolio-collection portfolio-tag-page"
       data-portfolio-collection="tags"
       data-view="gallery"
@@ -1034,6 +1037,8 @@ function TagIndex({ allFiles }: { allFiles: PortfolioFile[] }) {
 
   return (
     <main
+      id="main-content"
+      tabIndex={-1}
       class="portfolio-collection portfolio-tag-page"
       data-portfolio-collection="tags"
       data-view="gallery"
@@ -1083,6 +1088,8 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
 
   return (
     <main
+      id="main-content"
+      tabIndex={-1}
       class="portfolio-collection"
       data-portfolio-collection={section}
       data-portfolio-filters
@@ -1358,7 +1365,7 @@ function PhotoCoverflow({ allFiles }: { allFiles: PortfolioFile[] }) {
               <figure class="photo-print">
                 <img
                   src={src}
-                  alt={caption}
+                  alt=""
                   loading={index === 0 ? "eager" : "lazy"}
                   decoding="async"
                   {...(index === 0 ? { fetchpriority: "high" as const } : {})}
@@ -1697,7 +1704,7 @@ function HomeChapter({
         </div>
       )}
       {(trailingLinks.length > 0 || (milestones && leadContent.length > 0)) && (
-        <nav class="home-chapter__actions" aria-label="Explore this chapter">
+        <nav class="home-chapter__actions" aria-label={`Explore ${homeText(heading)}`}>
           {homeJsx(milestones ? leadContent : trailingLinks)}
         </nav>
       )}
@@ -1822,7 +1829,7 @@ function Home(props: QuartzComponentProps) {
   }
 
   return (
-    <main class="portfolio-home">
+    <main id="main-content" tabIndex={-1} class="portfolio-home">
       <div class="portfolio-home-section portfolio-home-shell">
         <section class="portfolio-home-copy">
           <div class="harbour-location">
@@ -1901,20 +1908,30 @@ function EntryHeading({ fileData, tree }: QuartzComponentProps) {
   // renderPage provides a per-page clone; modals fetch this same rendered HTML.
   const actions = section === "projects" ? extractProjectActions(tree as Root) : []
   const showLinksJump = hasLinksSection(tree as Root)
+  const notebook = (tree as Root).children.some(
+    (n) => n.type === "element" && n.properties.id === "engineering-notebook",
+  )
 
   return (
-    <div class="portfolio-entry-heading" data-section={section} data-portfolio-entry-heading>
+    <div
+      id="main-content"
+      tabIndex={-1}
+      class="portfolio-entry-heading"
+      data-section={section}
+      data-portfolio-entry-heading
+    >
       {section && (
         <a class="portfolio-back" href={sectionHref(section)}>
           <span aria-hidden="true">←</span> {section}
         </a>
       )}
       <div class="portfolio-entry-summary">
-        {(data.from || period) && (
+        {(data.from || period || data.status) && (
           <p class="portfolio-entry-heading__meta">
             {data.from && <span>{data.from}</span>}
             {data.from && period && <span aria-hidden="true">·</span>}
             {period && <span>{period}</span>}
+            {data.status && <span class="entry-status">{data.status}</span>}
           </p>
         )}
         <h1>{data.title}</h1>
@@ -1935,7 +1952,7 @@ function EntryHeading({ fileData, tree }: QuartzComponentProps) {
             )}
           </dl>
         )}
-        {(actions.length > 0 || showLinksJump) && (
+        {(actions.length > 0 || showLinksJump || notebook) && (
           <nav
             class="portfolio-entry-actions"
             id={showLinksJump ? undefined : "links"}
@@ -1968,6 +1985,15 @@ function EntryHeading({ fileData, tree }: QuartzComponentProps) {
                 </a>
               )
             })}
+            {notebook && (
+              <a
+                href="#engineering-notebook"
+                class="portfolio-entry-actions__jump"
+                data-entry-links-jump
+              >
+                Notebook ↓
+              </a>
+            )}
             {showLinksJump && (
               <a
                 href="#links"
@@ -2285,11 +2311,61 @@ function LightboxHost() {
   )
 }
 
+const relatedByProject: Record<string, string[]> = {
+  "this-website": ["vancouver-transit-tracker", "buildplate"],
+  "closed-loop-motor-speed-controller": ["handy-andy", "paperclip-collecting-car"],
+  "google-internal-announcements-rag-mvp": [
+    "vancouver-ai-data-storytelling",
+    "student-survey-analysis",
+  ],
+  "forgex-trading": ["buildplate", "cell-safe"],
+  buildplate: ["forgex-trading", "resume-workflow"],
+  "cell-safe": ["vancouver-ai-data-storytelling", "vancouver-transit-tracker"],
+  "handy-andy": ["jarvis-for-the-visually-impaired", "closed-loop-motor-speed-controller"],
+  "jarvis-for-the-visually-impaired": ["handy-andy", "hack-the-north-deaf-leppard"],
+  "vancouver-ai-data-storytelling": ["vancouver-ai-semantic-maps", "cell-safe"],
+}
+
+function RelatedProjects({ fileData, allFiles }: QuartzComponentProps) {
+  if (sectionOf(fileData) !== "projects") return null
+  const slug = cleanSlug(fileData)
+  const picks = relatedByProject[slug.slice("projects/".length)] ?? []
+  const topics = new Set(tagList(frontmatter(fileData).tags).map(tagSlug))
+  const related = allFiles
+    .filter((file) => sectionOf(file) === "projects" && cleanSlug(file) !== slug)
+    .map((file) => {
+      const rank = picks.indexOf(cleanSlug(file).slice("projects/".length))
+      const overlap = tagList(frontmatter(file).tags).filter((tag) =>
+        topics.has(tagSlug(tag)),
+      ).length
+      return { file, score: rank >= 0 ? 100 - rank : overlap }
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || entryRecency(b.file) - entryRecency(a.file))
+    .slice(0, 2)
+  if (!related.length) return null
+  return (
+    <nav class="portfolio-related" aria-label="Related projects">
+      <h2>Related projects</h2>
+      {related.map(({ file }) => (
+        <a key={cleanSlug(file)} href={linkFor(file)} data-portfolio-open={cleanSlug(file)}>
+          <strong>
+            {frontmatter(file).title} <span aria-hidden="true">→</span>
+          </strong>
+          <span>{frontmatter(file).description}</span>
+        </a>
+      ))}
+    </nav>
+  )
+}
+
 function SiteFooter() {
   return (
     <footer class="portfolio-footer">
       <span>© {new Date().getFullYear()} Prajwal Prashanth</span>
       <nav aria-label="Footer navigation">
+        <a href="mailto:prajwal028@outlook.com">Email</a>
+        <a href="/projects/this-website">How this site works</a>
         <a href="/index.xml">RSS</a>
         <ResumeLink>Resume</ResumeLink>
         <a href="https://github.com/Toricane">GitHub</a>
@@ -2322,6 +2398,11 @@ export default (() => {
 
     return (
       <div class="portfolio-component">
+        {!dataOnly && (
+          <a class="portfolio-skip" href="#main-content">
+            Skip to main content
+          </a>
+        )}
         <SiteNav slug={slug} />
         {slug === "index" ? (
           <Home {...props} />
@@ -2334,7 +2415,48 @@ export default (() => {
         ) : dataOnly ? null : (
           <EntryHeading {...props} />
         )}
+        <RelatedProjects {...props} />
         <SiteFooter />
+        {slug === "index" && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "Person",
+                name: "Prajwal Prashanth",
+                url: "https://prajwal.is-a.dev/",
+                affiliation: {
+                  "@type": "CollegeOrUniversity",
+                  name: "University of British Columbia",
+                },
+                sameAs: [
+                  "https://github.com/Toricane",
+                  "https://linkedin.com/in/prajwal-prashanth",
+                ],
+              }),
+            }}
+          />
+        )}
+        {sectionOf(props.fileData) === "projects" && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "Article",
+                headline: frontmatter(props.fileData).title,
+                description: frontmatter(props.fileData).description,
+                url: "https://prajwal.is-a.dev/" + slug,
+                author: {
+                  "@type": "Person",
+                  name: "Prajwal Prashanth",
+                  url: "https://prajwal.is-a.dev/",
+                },
+              }).replaceAll("<", "\\u003c"),
+            }}
+          />
+        )}
         <ModalHost />
         <LightboxHost />
         <LinkIconsData />

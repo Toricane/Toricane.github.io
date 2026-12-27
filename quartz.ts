@@ -1,7 +1,8 @@
+import { Fragment, h } from "preact"
 import { componentRegistry } from "./quartz/components/registry"
 import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/config-loader"
 import { portfolioOgImage } from "./ogImage"
-import { createNewsletterPlugins } from "./site-plugins/portfolio/dist/index.js"
+import { PortfolioRss, createNewsletterPlugins } from "./site-plugins/portfolio/dist/index.js"
 
 // Must run before loadQuartzConfig so CustomOgImages picks up the override.
 componentRegistry.setOptionOverrides("@quartz-community/og-image", {
@@ -22,10 +23,19 @@ if (og && resources) {
       additionalHead: head.additionalHead.map((item) => {
         if (typeof item !== "function") return item
         return (page) => {
-          if (page.filePath || page.frontmatter?.socialImage) return item(page)
+          if (page.frontmatter?.socialImage || (page.filePath && page.slug !== "index"))
+            return item(page)
           const slug = page.slug?.startsWith("tags/") ? page.slug : "index"
-          const socialImage = `https://${ctx.cfg.configuration.baseUrl}/${slug}-og-image.webp`
-          return item({ ...page, frontmatter: { title: "", ...page.frontmatter, socialImage } })
+          const version = slug === "index" ? "?v=vancouver-2" : ""
+          const socialImage = `https://${ctx.cfg.configuration.baseUrl}/${slug}-og-image.webp${version}`
+          // The plugin omits dimensions for custom URLs, even for our generated cards.
+          return h(
+            Fragment,
+            null,
+            h("meta", { property: "og:image:width", content: "1200" }),
+            h("meta", { property: "og:image:height", content: "630" }),
+            item({ ...page, frontmatter: { title: "", ...page.frontmatter, socialImage } }),
+          )
         }
       }),
     }
@@ -36,5 +46,7 @@ if (og && resources) {
 const newsletter = createNewsletterPlugins()
 config.plugins.transformers.push(newsletter.transformer)
 config.plugins.emitters.push(newsletter.emitter)
+if (!config.plugins.emitters.some((plugin) => plugin.name === "PortfolioRss"))
+  config.plugins.emitters.push(PortfolioRss())
 export default config
 export const layout = await loadQuartzLayout()

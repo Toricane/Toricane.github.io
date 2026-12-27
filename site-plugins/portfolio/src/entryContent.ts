@@ -11,7 +11,7 @@ function actionPriority(anchor: Element): number | undefined {
   const href = String(anchor.properties.href ?? "")
   const label = homeText(anchor).split("|")[0].trim()
   if (!href || /^(?:#|\/\/?(?:projects|awards)\/)/i.test(href)) return
-  if (/^(?:website|live site|live demo|published resume)$/i.test(label)) return 0
+  if (/^(?:website|open timetable|live site|live demo|published resume)$/i.test(label)) return 0
   if (/\bdemo\b/i.test(label)) return 1
   if (/^(?:final lab report|report\b)/i.test(label)) return 2
   if (/^github$/i.test(label)) return 3

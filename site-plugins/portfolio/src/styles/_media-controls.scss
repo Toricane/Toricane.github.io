@@ -1,0 +1,29 @@
+.portfolio-inline-image {
+  position: relative;
+}
+
+.portfolio-photo-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+
+  // Extend the native control over the caption too.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+  }
+
+  &:focus-visible::after {
+    outline: 3px solid var(--portfolio-copper-soft);
+    outline-offset: -4px;
+  }
+}
+
+.portfolio-coverflow__item .portfolio-photo-trigger {
+  height: 100%;
+}

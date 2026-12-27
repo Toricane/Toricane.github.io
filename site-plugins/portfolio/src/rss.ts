@@ -17,6 +17,9 @@ type EntryData = {
   defaultDateType?: keyof DateBucket
   dates?: DateBucket
   frontmatter?: {
+    when?: string
+    date?: string | Date
+    modified?: string | Date
     title?: string
     description?: string
   }
@@ -36,6 +39,12 @@ function isPortfolioEntry(slug: string) {
 }
 
 function entryDate(data: EntryData): Date | undefined {
+  const fm = data.frontmatter
+  const source = fm?.modified ?? fm?.date ?? (fm?.when && fm.when.replace("/", "-") + "-01")
+  if (source) {
+    const date = new Date(source)
+    if (Number.isFinite(date.getTime())) return date
+  }
   const dates = data.dates
   if (!dates) return undefined
   const preferred = data.defaultDateType ?? "modified"

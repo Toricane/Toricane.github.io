@@ -433,7 +433,7 @@ are suppressed. Closing a modal returns tracking to the underlying page.
 `/?tap=true` and `/?t=1` both enable the existing tap greeting without redirecting.
 Both are reported as `/?tap=true`, separately from ordinary `/` visits. Other query
 parameters stay out of page/event names; GoatCounter still receives its normal
-campaign query data. Existing tap place/device greetings remain unchanged.
+campaign query data. The greeting uses an optional meeting place and a single welcome on repeat taps.
 
 Incoming `utm_*` parameters are removed from the address bar with
 `history.replaceState` after GoatCounter has built the queued tracking requests.
@@ -476,3 +476,11 @@ blocked, the confirmation explains that the exclusion applies only to this visit
 Run `node --import tsx --test site-plugins/portfolio/src/analytics.test.ts` from the
 repo root for query aliases, click categories, startup buffering, deduplication,
 SPA views, and dynamically rendered link events.
+
+### Project notes and demonstrations
+
+Use an optional `status` in frontmatter for time-sensitive context such as “Archived timetable” or “Prototype”. The entry and Markdown export show it beside the dates.
+
+Use `## Engineering notebook` with descriptive level-three headings for measurements, dated sketches or build notes. The entry gets a Notebook shortcut and a section index when there are multiple subsections. Keep original photos next to the relevant notes.
+
+Under Links, use `[Demo video](https://www.youtube.com/watch?v=VIDEO_ID)` with the published video ID. A promoted YouTube demo keeps its external link and only loads the privacy-enhanced embed on request. Closing it unloads the player.

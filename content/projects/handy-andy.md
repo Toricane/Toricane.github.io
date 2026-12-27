@@ -1,12 +1,13 @@
 ---
 title: "Handy Andy ASL Robotic Hand"
-description: "Pulley-driven robotic hand translating live English speech into smoothed Arduino-controlled ASL signs."
+description: "Our robotic hand formed American Sign Language (ASL) signs in response to spoken English."
 date: "2026-01-01"
 modified: "2026-04-01"
 from: "Langara College"
 significance: spotlight
-role: "Project manager; wrote the Arduino C++ firmware and built the hardware interface and pulley mechanism"
-outcome: "Working robotic hand prototype linking live English speech recognition to physical ASL movements"
+role: "I led the team, built the pulley mechanism and hardware interface, and wrote the Arduino firmware."
+outcome: "The prototype moved the fingers gradually between signs."
+status: Prototype
 tags:
   - Robotics
   - C++
@@ -16,19 +17,19 @@ tags:
 
 ## Overview
 
-Handy Andy connects live English speech recognition to an articulated, pulley-driven robotic hand that forms ASL signs. The main challenge was turning discrete sign targets into smooth mechanical motion instead of jerky jumps between positions.
+Speech recognition gave us a sequence of signs. For each one, we knew where the fingers needed to end up. How could we get them there without the hand jerking between positions?
 
 ## Role and constraints
 
-I led the team as project manager and built the Arduino C++ firmware, hardware interface, and pulley actuation mechanism. Coordinating software, wiring, and mechanical parts meant keeping speech recognition synchronized with physical finger movement.
+As project manager, I coordinated the work on speech recognition with my work on the hand. I built the hardware interface and the pulleys that moved the fingers.
 
 ## Process
 
-Articulated fingers are driven by a servo-based pulley mechanism wired through an Arduino interface. To avoid abrupt jumps between signs, I wrote smoothing routines in the Arduino C++ firmware so transitions between hand positions move cleanly.
+Servos pulled on the pulleys to bend the fingers. I wrote smoothing routines in C++ on the Arduino to ease the servos from one position to the next.
 
 ## Result
 
-Built a robotic hand prototype connecting live English speech recognition with physical ASL hand movements.
+Our prototype could move smoothly between ASL signs as it recognized spoken English.
 
 ## Reflection
 

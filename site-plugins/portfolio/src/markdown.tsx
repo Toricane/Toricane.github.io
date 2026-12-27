@@ -105,6 +105,7 @@ function facts(page: Page): string {
     ["date", "Started"],
     ["modified", "Ended"],
     ["significance", "Significance"],
+    ["status", "Status"],
     ["role", "Role"],
     ["outcome", "Outcome"],
   ]) {
@@ -113,7 +114,7 @@ function facts(page: Page): string {
         `- ${label}: ${escapeLabel(["when", "date", "modified"].includes(key) ? dateText(fm[key]) : String(fm[key]))}`,
       )
   }
-  if (fm.date && !fm.modified) rows.push("- Status: Ongoing")
+  if (fm.date && !fm.modified && !fm.status) rows.push("- Status: Ongoing")
   if (Array.isArray(fm.tags) && fm.tags.length)
     rows.push(`- Tags: ${fm.tags.map(String).map(escapeLabel).join(", ")}`)
   for (const key of Object.keys(fm)

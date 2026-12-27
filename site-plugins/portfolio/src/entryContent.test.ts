@@ -113,3 +113,16 @@ test("hasLinksSection detects remaining links and ignores missing or empty links
   }
   assert.equal(hasLinksSection(withoutLinks), false)
 })
+
+test("promotes the semester timetable link without duplicating it", () => {
+  const timetable = link("Open timetable", "https://example.org/schedule")
+  const tree: Root = {
+    type: "root",
+    children: [
+      element("h2", "Links", "links"),
+      { type: "element", tagName: "ul", properties: {}, children: [item(timetable)] },
+    ],
+  }
+  assert.deepEqual(extractProjectActions(tree), [timetable])
+  assert.equal(hasLinksSection(tree), false)
+})

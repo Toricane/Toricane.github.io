@@ -88,6 +88,20 @@ main.portfolio-home {
     background: none;
     overflow: visible;
   }
+  // Stack the slides before wireReel runs so they never jump from offscreen
+  // into the deck. Keep the horizontal scroller when scripting is disabled.
+  @media (scripting: enabled) {
+    .portfolio-coverflow__viewport:not([data-reel-wired="true"]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      .portfolio-coverflow__item {
+        grid-area: 1 / 1;
+        &:not(:first-child) {
+          visibility: hidden;
+        }
+      }
+    }
+  }
   .portfolio-coverflow__viewport[data-reel-wired="true"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
