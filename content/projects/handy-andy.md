@@ -1,10 +1,12 @@
 ---
 title: "Handy Andy ASL Robotic Hand"
-description: "Robotic hand prototype connecting live English speech recognition to Arduino-controlled ASL hand movements."
+description: "Pulley-driven robotic hand translating live English speech into smoothed Arduino-controlled ASL signs."
 date: "2026-01-01"
 modified: "2026-04-01"
 from: "Langara College"
 significance: spotlight
+role: "Project manager; wrote the Arduino C++ firmware and built the hardware interface and pulley mechanism"
+outcome: "Working robotic hand prototype linking live English speech recognition to physical ASL movements"
 tags:
   - Robotics
   - C++
@@ -14,15 +16,15 @@ tags:
 
 ## Overview
 
-Handy Andy brings speech recognition and mechanical actuation together in a physical language interface. The project combines a pulley-driven hand with software that coordinates movement between signs.
+Handy Andy connects live English speech recognition to an articulated, pulley-driven robotic hand that forms ASL signs. The main challenge was turning discrete sign targets into smooth mechanical motion instead of jerky jumps between positions.
 
 ## Role and constraints
 
-I led the cross-functional team as project manager and developed the Arduino C++ codebase, hardware interface, and pulley actuation mechanism.
+I led the team as project manager and built the Arduino C++ firmware, hardware interface, and pulley actuation mechanism. Coordinating software, wiring, and mechanical parts meant keeping speech recognition synchronized with physical finger movement.
 
 ## Process
 
-The prototype uses articulated fingers with servo-driven pulley actuation. I implemented smoothing algorithms to make transitions between hand positions more fluid.
+Articulated fingers are driven by a servo-based pulley mechanism wired through an Arduino interface. To avoid abrupt jumps between signs, I wrote smoothing routines in the Arduino C++ firmware so transitions between hand positions move cleanly.
 
 ## Result
 

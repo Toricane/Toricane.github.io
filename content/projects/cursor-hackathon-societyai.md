@@ -1,6 +1,6 @@
 ---
 title: "SocietyAI"
-description: "Multi-agent civic simulation where generated citizens debate policy questions and revise their stances over successive rounds."
+description: "Multi-agent civic simulation where generated citizens debate policy questions and update their stances."
 when: "2026/05"
 from: "Cursor Hackathon Vancouver"
 significance: standard

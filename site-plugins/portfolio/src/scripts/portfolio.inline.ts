@@ -1,7 +1,12 @@
 import { mountHarbour } from "../harbour"
 import { matchesCollectionText } from "../collectionSearch"
 import { imageVariant } from "../imageVariant"
-import { adjacentEntry, collectionUrl, readCollectionState } from "../collectionState"
+import {
+  adjacentEntry,
+  collectionUrl,
+  readCollectionState,
+  type CollectionState,
+} from "../collectionState"
 import { initializeTheme, type Theme } from "../theme"
 import { transitionTheme } from "../themeTransition"
 import { buildProjectTimeline, type ProjectTimelineInput } from "../projectTimeline"
@@ -678,11 +683,7 @@ function wireViewToggle() {
     }
     if (panels.gallery) panels.gallery.hidden = mode !== "gallery"
     if (panels.timeline) panels.timeline.hidden = mode !== "timeline"
-    if (sortGroup) {
-      sortGroup.hidden = mode !== "gallery"
-      if (mode !== "gallery") sortGroup.style.display = "none"
-      else sortGroup.style.removeProperty("display")
-    }
+    if (sortGroup) sortGroup.hidden = mode !== "gallery"
     collection.dispatchEvent(new Event("portfolio:viewchange"))
   }
 
@@ -696,27 +697,31 @@ function wireViewToggle() {
   }
 
   for (const button of buttons) button.addEventListener("click", onClick)
-  const requestedView = new URLSearchParams(location.search).get("view")
-  setMode(
-    requestedView === "timeline"
-      ? "timeline"
-      : (collection.dataset.view as "gallery" | "timeline") || "gallery",
-  )
+  const path = location.pathname
+  const restoreView = () => {
+    if (location.pathname === path)
+      setMode(readCollectionState(new URLSearchParams(location.search)).view)
+  }
+  restoreView()
+  window.addEventListener("popstate", restoreView)
 
   ;(window as CleanupWindow).addCleanup?.(() => {
     for (const button of buttons) button.removeEventListener("click", onClick)
+    window.removeEventListener("popstate", restoreView)
   })
 }
 
-function itemMatchesFilters(item: HTMLElement, query: string, significance: string): boolean {
-  if (significance !== "all") {
-    const value = item.dataset.filterSignificance || "standard"
-    if (significance === "highlights" && value !== "spotlight" && value !== "featured") return false
-  }
-
-  if (query && !matchesCollectionText(item.dataset.filterText || "", query)) return false
-
-  return true
+function itemMatchesFilters(
+  item: HTMLElement,
+  query: string,
+  highlights: CollectionState["highlights"],
+): boolean {
+  const significance = item.dataset.filterSignificance
+  if (highlights === "highlights" && significance !== "spotlight" && significance !== "featured")
+    return false
+  if ((highlights === "spotlight" || highlights === "featured") && significance !== highlights)
+    return false
+  return !query || matchesCollectionText(item.dataset.filterText || "", query)
 }
 
 const timelineLayoutCache = new WeakMap<
@@ -904,15 +909,29 @@ function wireCollectionFilters() {
 
   const compactTimeline = window.matchMedia("(max-width: 720px)")
 
-  const toggle = collection.querySelector<HTMLButtonElement>("[data-filter-toggle]")
-  const sortGroup = collection.querySelector<HTMLElement>("[data-sort-toggle]")
-  const sortButtons = sortGroup
-    ? [...sortGroup.querySelectorAll<HTMLButtonElement>("[data-sort-mode]")]
-    : []
-  const search = collection.querySelector<HTMLInputElement>("[data-filter-search]")
+  const filterPanel = collection.querySelector<HTMLDetailsElement>("[data-filter-panel]")!
+  const disclosure = filterPanel.querySelector("summary")!
+  const filterTotal = filterPanel.querySelector<HTMLElement>("[data-filter-total]")!
+  const activeFilters = collection.querySelector<HTMLElement>("[data-active-filters]")!
+  const reset = collection.querySelector<HTMLButtonElement>("[data-filter-reset]")!
+  const topic = collection.querySelector<HTMLSelectElement>("[data-filter-topic]")!
+  const spotlight = collection.querySelector<HTMLInputElement>(
+    '[data-filter-highlight="spotlight"]',
+  )!
+  const featured = collection.querySelector<HTMLInputElement>('[data-filter-highlight="featured"]')!
+  const sort = collection.querySelector<HTMLSelectElement>("[data-sort-mode]")!
+  const search = collection.querySelector<HTMLInputElement>("[data-filter-search]")!
   const empty = collection.querySelector<HTMLElement>("[data-filter-empty]")
   const countVisible = collection.querySelector<HTMLElement>("[data-collection-count-visible]")
   const items = [...collection.querySelectorAll<HTMLElement>("[data-portfolio-item]")]
+  const itemTags = new Map(
+    items.map((item) => [item, new Set<string>(JSON.parse(item.dataset.filterTags ?? "[]"))]),
+  )
+  const topicLabels = new Map(
+    [...topic.options]
+      .filter((option) => option.value)
+      .map((option) => [option.value, option.text]),
+  )
   const gallery = collection.querySelector<HTMLElement>('[data-view-panel="gallery"]')
   const projectBoard = collection.querySelector<HTMLElement>(
     "[data-project-timeline] .portfolio-project-timeline__board",
@@ -966,10 +985,20 @@ function wireCollectionFilters() {
     timelineDirty = false
   }
 
-  const initialState = readCollectionState(new URLSearchParams(location.search))
-  let significance = initialState.highlights ? "highlights" : "all"
-  if (search) search.value = initialState.query
-  let sortMode = initialState.sort
+  const archivePath = location.pathname
+  let highlights: CollectionState["highlights"] = "all"
+  let tags: string[] = []
+  let sortMode: CollectionState["sort"] = "significance"
+  const restoreControls = () => {
+    const state = readCollectionState(new URLSearchParams(location.search))
+    highlights = state.highlights
+    tags = state.tags.filter((tag) => topicLabels.has(tag))
+    search.value = [state.query, ...state.tags.filter((tag) => !topicLabels.has(tag))]
+      .filter(Boolean)
+      .join(" ")
+    sortMode = sort.value = state.sort
+  }
+  restoreControls()
   let initialized = false
   let searchHistoryActive = false
   const saveState = (replace = false) => {
@@ -977,18 +1006,43 @@ function wireCollectionFilters() {
     const href = collectionUrl(location.href, {
       view: collection.dataset.view === "timeline" ? "timeline" : "gallery",
       sort: sortMode,
-      query: search?.value ?? "",
-      highlights: significance === "highlights",
+      query: search.value,
+      highlights,
+      tags,
     })
     if (href === `${location.pathname}${location.search}${location.hash}`) return
     if (replace) history.replaceState(history.state, "", href)
     else history.pushState({}, "", href)
   }
 
-  const syncSortToggle = () => {
-    for (const button of sortButtons) {
-      button.setAttribute("aria-pressed", String(button.dataset.sortMode === sortMode))
+  const syncFilters = () => {
+    spotlight.checked = highlights === "spotlight" || highlights === "highlights"
+    featured.checked = highlights === "featured" || highlights === "highlights"
+    for (const option of topic.options) option.disabled = tags.includes(option.value)
+    const active = [
+      ...(spotlight.checked ? [["spotlight", "Spotlight"]] : []),
+      ...(featured.checked ? [["featured", "Featured"]] : []),
+      ...tags.map((tag) => [`topic:${tag}`, topicLabels.get(tag)!]),
+    ]
+    if (activeFilters.dataset.signature !== JSON.stringify(active)) {
+      activeFilters.dataset.signature = JSON.stringify(active)
+      activeFilters.replaceChildren(
+        ...active.map(([key, label]) => {
+          const button = document.createElement("button")
+          button.type = "button"
+          button.dataset.removeFilter = key
+          button.setAttribute("aria-label", `Remove ${label} filter`)
+          const close = document.createElement("span")
+          close.setAttribute("aria-hidden", "true")
+          close.textContent = "×"
+          button.append(label, close)
+          return button
+        }),
+      )
     }
+    activeFilters.hidden = filterTotal.hidden = !active.length
+    filterTotal.textContent = String(active.length)
+    reset.hidden = !active.length && !search.value
   }
 
   const applyGallerySort = () => {
@@ -1011,18 +1065,19 @@ function wireCollectionFilters() {
       return titleA.localeCompare(titleB, undefined, { sensitivity: "base" })
     })
     for (const card of cards) gallery.append(card)
-    syncSortToggle()
   }
 
   let searchTimer = 0
   const apply = () => {
     window.clearTimeout(searchTimer)
     const before = visibleRects()
-    const query = search?.value || ""
+    const query = search.value
     matchedSlugs = new Set<string>()
 
     for (const item of items) {
-      const match = itemMatchesFilters(item, query, significance)
+      const match =
+        itemMatchesFilters(item, query, highlights) &&
+        tags.every((tag) => itemTags.get(item)!.has(tag))
       item.hidden = !match
       // Author `display` rules beat the UA `[hidden]` stylesheet; force hide.
       if (match) item.style.removeProperty("display")
@@ -1045,18 +1100,10 @@ function wireCollectionFilters() {
     }
 
     // Gallery + timeline both carry items; count once from the gallery panel.
-    const galleryItems = [
-      ...collection.querySelectorAll<HTMLElement>(
-        '[data-view-panel="gallery"] [data-portfolio-item]',
-      ),
-    ]
-    const visible = galleryItems.filter((item) => !item.hidden).length
-    if (countVisible) countVisible.textContent = String(visible)
-    if (empty) empty.hidden = visible > 0 || galleryItems.length === 0
-    if (toggle) {
-      toggle.textContent = significance === "all" ? "Highlights" : "Show all"
-      toggle.toggleAttribute("data-active", significance !== "all")
-    }
+    const visible = String(galleryCards.filter((item) => !item.hidden).length)
+    if (countVisible && countVisible.textContent !== visible) countVisible.textContent = visible
+    if (empty) empty.hidden = visible !== "0" || galleryCards.length === 0
+    syncFilters()
     settleGallery(before)
   }
 
@@ -1068,19 +1115,71 @@ function wireCollectionFilters() {
       searchHistoryActive = true
     }, 100)
   }
-  search?.addEventListener("input", onSearch)
+  search.addEventListener("input", onSearch)
 
-  const onFilterToggle = () => {
-    significance = significance === "all" ? "highlights" : "all"
+  const changeFilters = () => {
     apply()
     searchHistoryActive = false
     saveState()
   }
-  toggle?.addEventListener("click", onFilterToggle)
+  const onHighlight = () => {
+    highlights = spotlight.checked
+      ? featured.checked
+        ? "highlights"
+        : "spotlight"
+      : featured.checked
+        ? "featured"
+        : "all"
+    changeFilters()
+  }
+  const onTopic = () => {
+    if (!topic.value || tags.includes(topic.value)) return
+    tags = [...tags, topic.value]
+    topic.value = ""
+    changeFilters()
+  }
+  const onRemove = (event: MouseEvent) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>("[data-remove-filter]")
+    const key = button?.dataset.removeFilter
+    if (!button || !key) return
+    const index = [...activeFilters.children].indexOf(button)
+    if (key === "spotlight" || key === "featured") {
+      if (key === "spotlight") spotlight.checked = false
+      else featured.checked = false
+      onHighlight()
+    } else {
+      tags = tags.filter((tag) => `topic:${tag}` !== key)
+      changeFilters()
+    }
+    const remaining = activeFilters.querySelectorAll("button")
+    ;(remaining[Math.min(index, remaining.length - 1)] ?? disclosure).focus()
+  }
+  const onReset = () => {
+    search.value = ""
+    tags = []
+    highlights = "all"
+    changeFilters()
+    search.focus()
+  }
+  const onEscape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !filterPanel.open) return
+    event.preventDefault()
+    filterPanel.open = false
+    disclosure.focus()
+  }
+  const onOutside = (event: PointerEvent) => {
+    if (filterPanel.open && !filterPanel.contains(event.target as Node)) filterPanel.open = false
+  }
+  spotlight.addEventListener("change", onHighlight)
+  featured.addEventListener("change", onHighlight)
+  topic.addEventListener("change", onTopic)
+  activeFilters.addEventListener("click", onRemove)
+  reset.addEventListener("click", onReset)
+  filterPanel.addEventListener("keydown", onEscape)
+  document.addEventListener("pointerdown", onOutside)
 
-  const onSortMode = (event: Event) => {
-    const button = event.currentTarget as HTMLButtonElement
-    const mode = button.dataset.sortMode
+  const onSortMode = () => {
+    const mode = sort.value
     if (mode !== "significance" && mode !== "date") return
     sortMode = mode
     const before = visibleRects()
@@ -1089,7 +1188,15 @@ function wireCollectionFilters() {
     searchHistoryActive = false
     saveState()
   }
-  for (const button of sortButtons) button.addEventListener("click", onSortMode)
+  sort.addEventListener("change", onSortMode)
+  const onPopState = () => {
+    if (location.pathname !== archivePath) return
+    searchHistoryActive = false
+    restoreControls()
+    applyGallerySort()
+    apply()
+  }
+  window.addEventListener("popstate", onPopState)
 
   compactTimeline.addEventListener("change", apply)
   collection.addEventListener("portfolio:viewchange", updateVisibleTimeline)
@@ -1101,9 +1208,8 @@ function wireCollectionFilters() {
     searchHistoryActive = false
   }
   collection.addEventListener("portfolio:collectionchange", onCollectionChange)
-  search?.addEventListener("blur", onSearchBlur)
+  search.addEventListener("blur", onSearchBlur)
 
-  syncSortToggle()
   applyGallerySort()
   apply()
   initialized = true
@@ -1111,14 +1217,20 @@ function wireCollectionFilters() {
   ;(window as CleanupWindow).addCleanup?.(() => {
     window.clearTimeout(searchTimer)
     for (const card of galleryCards) feedbackAnimations.get(card)?.cancel()
-    search?.removeEventListener("input", onSearch)
-
-    toggle?.removeEventListener("click", onFilterToggle)
-    for (const button of sortButtons) button.removeEventListener("click", onSortMode)
+    search.removeEventListener("input", onSearch)
+    spotlight.removeEventListener("change", onHighlight)
+    featured.removeEventListener("change", onHighlight)
+    topic.removeEventListener("change", onTopic)
+    activeFilters.removeEventListener("click", onRemove)
+    reset.removeEventListener("click", onReset)
+    filterPanel.removeEventListener("keydown", onEscape)
+    document.removeEventListener("pointerdown", onOutside)
+    sort.removeEventListener("change", onSortMode)
+    window.removeEventListener("popstate", onPopState)
     compactTimeline.removeEventListener("change", apply)
     collection.removeEventListener("portfolio:viewchange", updateVisibleTimeline)
     collection.removeEventListener("portfolio:collectionchange", onCollectionChange)
-    search?.removeEventListener("blur", onSearchBlur)
+    search.removeEventListener("blur", onSearchBlur)
     collection.dataset.wired = "false"
   })
 }
@@ -1184,8 +1296,8 @@ function renderModalMinimap(root: HTMLElement, current?: ModalFrame) {
   const gallery = active?.closest<HTMLElement>(
     '[data-portfolio-collection="projects"] [data-view-panel="gallery"]:not([hidden])',
   )
-  map.hidden = !gallery
-  if (!current || !gallery || !map.getClientRects().length) return
+  map.hidden = !gallery || !current || current.entries.length < 2
+  if (!current || !gallery || current.entries.length < 2 || !map.getClientRects().length) return
 
   const bounds = gallery.getBoundingClientRect()
   if (!bounds.width || !bounds.height) return
@@ -1228,6 +1340,7 @@ function renderModal(direction?: -1 | 1) {
   let body = root.querySelector<HTMLElement>("[data-portfolio-modal-body]")
   if (body) feedbackAnimations.get(body)?.cancel()
   const back = root.querySelector<HTMLButtonElement>("[data-portfolio-modal-back]")
+  const stage = root.querySelector<HTMLElement>("[data-portfolio-modal-stage]")
   const panel = root.querySelector<HTMLElement>("[data-portfolio-modal-panel]")
   const current = modalStack[modalStack.length - 1]
 
@@ -1256,10 +1369,13 @@ function renderModal(direction?: -1 | 1) {
     outgoing.scrollTop = scrollTop
   }
 
-  body.innerHTML = current.html
-  const titleNode = body.querySelector("h1")
+  const contentWrap = document.createElement("div")
+  contentWrap.className = "portfolio-modal__content"
+  contentWrap.innerHTML = current.html
+  body.replaceChildren(contentWrap)
+  const titleNode = contentWrap.querySelector("h1")
   if (titleNode) titleNode.id = "portfolio-modal-title"
-  enhanceEntryContent(body)
+  enhanceEntryContent(contentWrap)
 
   if (back) back.hidden = modalStack.length < 2
   const navigation = root.querySelector<HTMLElement>("[data-modal-navigation]")
@@ -1269,8 +1385,11 @@ function renderModal(direction?: -1 | 1) {
     if (button) button.disabled = !adjacentEntry(current.entries, current.href, step)
   }
   const position = root.querySelector<HTMLElement>("[data-modal-position]")
-  if (position)
-    position.textContent = `${current.entries.findIndex((entry) => entry.href === current.href) + 1} of ${current.entries.length}`
+  if (position && current.entries.length > 0) {
+    const idx = current.entries.findIndex((entry) => entry.href === current.href) + 1
+    position.textContent = `${idx} / ${current.entries.length}`
+    position.setAttribute("aria-label", `Entry ${idx} of ${current.entries.length}`)
+  }
   root.hidden = false
   document.documentElement.classList.add("portfolio-modal-open")
   renderModalMinimap(root, current)
@@ -1286,7 +1405,7 @@ function renderModal(direction?: -1 | 1) {
     if (slideOut) void slideOut.finished.then(removeOutgoing, removeOutgoing)
     else removeOutgoing()
   } else if (!direction) {
-    feedback(panel, [
+    feedback(stage ?? panel, [
       { opacity: 0, transform: "translateY(10px) scale(0.985)" },
       { opacity: 1, transform: "none" },
     ])
@@ -1295,6 +1414,12 @@ function renderModal(direction?: -1 | 1) {
 }
 
 function syncModalUrl(href: string, replace = false) {
+  // The original page stays mounted when the URL changes depth. Resolve
+  // Quartz's relative favicon against that page, including any deployment path.
+  for (const icon of document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"][href]')) {
+    const resolved = icon.href
+    if (icon.getAttribute("href") !== resolved) icon.href = resolved
+  }
   suppressingSpa = true
   const state = { portfolioModal: true, href, depth: modalStack.length }
   if (replace) history.replaceState(state, "", href)
@@ -1320,7 +1445,9 @@ async function openEntry(
   const root = modalRoot()
   if (!root) return false
   const requestVersion = ++modalVersion
+  const stage = root.querySelector("[data-portfolio-modal-stage]")
   const panel = root.querySelector("[data-portfolio-modal-panel]")
+  if (stage) feedbackAnimations.get(stage)?.cancel()
   if (panel) feedbackAnimations.get(panel)?.cancel()
 
   // Full page already showing this entry: don't reopen as modal.
@@ -1418,9 +1545,12 @@ function stepModal(step: number) {
 
 function closeModal() {
   const version = ++modalVersion
-  const panel = modalRoot()?.querySelector<HTMLElement>("[data-portfolio-modal-panel]")
+  const root = modalRoot()
+  const target =
+    root?.querySelector<HTMLElement>("[data-portfolio-modal-stage]") ??
+    root?.querySelector<HTMLElement>("[data-portfolio-modal-panel]")
   const animation = feedback(
-    panel ?? null,
+    target ?? null,
     [
       { opacity: 1, transform: "none" },
       { opacity: 0, transform: "translateY(6px) scale(0.99)" },
@@ -1635,6 +1765,59 @@ function wireLightbox() {
   })
 }
 
+function scrollToEntryLinks(trigger: HTMLElement) {
+  const modalScroll = trigger.closest<HTMLElement>(
+    "[data-portfolio-modal-body], .portfolio-search-preview-pane",
+  )
+  const scope: ParentNode = modalScroll ?? document
+  const article = scope.querySelector("article")
+  const target =
+    article?.querySelector<HTMLElement>("h2#links") ??
+    [...(article?.querySelectorAll<HTMLElement>("h2") ?? [])].find(
+      (heading) => headingText(heading) === "links",
+    )
+  if (!target) return
+
+  const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth"
+
+  if (modalScroll) {
+    const hostRect = modalScroll.getBoundingClientRect()
+    const targetRect = target.getBoundingClientRect()
+    const top = modalScroll.scrollTop + (targetRect.top - hostRect.top) - 20
+    modalScroll.scrollTo({ top: Math.max(0, top), behavior })
+  } else {
+    target.scrollIntoView({ behavior, block: "start" })
+  }
+
+  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1")
+  target.focus({ preventScroll: true })
+}
+
+function wireEntryLinksJump() {
+  const docEl = document.documentElement
+  if (docEl.dataset.entryLinksJumpWired === "true") return
+  docEl.dataset.entryLinksJumpWired = "true"
+
+  const onClick = (event: MouseEvent) => {
+    const trigger = (event.target as Element | null)?.closest<HTMLAnchorElement>(
+      "[data-entry-links-jump]",
+    )
+    if (!trigger) return
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    event.stopPropagation()
+    scrollToEntryLinks(trigger)
+  }
+
+  document.addEventListener("click", onClick, true)
+  ;(window as CleanupWindow).addCleanup?.(() => {
+    document.removeEventListener("click", onClick, true)
+    docEl.dataset.entryLinksJumpWired = "false"
+  })
+}
+
 function wireModal() {
   const root = modalRoot()
   if (!root || root.dataset.wired === "true") return
@@ -1719,18 +1902,26 @@ function wireModal() {
           "button:not(:disabled), a[href], input, [tabindex='0']",
         ),
       ].filter((node) => !node.closest("[hidden], [inert]") && node.getClientRects().length)
+      const panel = root.querySelector<HTMLElement>("[data-portfolio-modal-panel]")
       const first = focusable[0],
         last = focusable.at(-1)
-      if (
-        event.shiftKey &&
-        (document.activeElement === first ||
-          document.activeElement === root.querySelector("[data-portfolio-modal-panel]"))
-      ) {
+      if (!first || !last) {
         event.preventDefault()
-        last?.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
+        panel?.focus()
+        return
+      }
+      const active = document.activeElement
+      if (!root.contains(active)) {
         event.preventDefault()
-        first?.focus()
+        ;(event.shiftKey ? last : first).focus()
+        return
+      }
+      if (event.shiftKey && active === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first.focus()
       }
       return
     }
@@ -2973,6 +3164,7 @@ function initializePortfolio() {
   wireViewToggle()
   wireCollectionFilters()
   wireLightbox()
+  wireEntryLinksJump()
   wireModal()
   // Full entry pages get the same gallery coverflow + bookmark links as the modal.
   if (

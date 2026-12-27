@@ -51,3 +51,31 @@ test("Gallery HTML uses lazy thumbnails while metadata keeps originals and other
   assert.equal(after.properties.src, "../assets/tab-panels/after.webp")
   assert.equal(imageVariant(gallery.properties.src, "full"), "/assets/tab-panels/example.webp")
 })
+
+test("consecutive Gallery images keep Markdown order within and across paragraphs", () => {
+  const image = (alt: string) => ({
+    tagName: "img",
+    properties: { src: `/assets/tab-panels/${alt}.webp`, alt },
+  })
+  const first = image("replay")
+  const second = image("dashboard")
+  const third = image("order")
+  const paragraph = {
+    tagName: "p",
+    children: [first, { value: "\n" }, { tagName: "a", children: [second] }, third],
+  }
+  const metadata = collectGalleryImages({
+    children: [
+      { tagName: "h2", children: [{ value: "Gallery" }] },
+      paragraph,
+      { tagName: "p", children: [image("review")] },
+    ],
+  })
+  assert.deepEqual(
+    metadata.map(({ alt }) => alt),
+    ["replay", "dashboard", "order", "review"],
+  )
+  assert.equal(metadata[0].src, "/assets/tab-panels/replay.webp")
+  assert.equal(paragraph.children[0], first)
+  assert.equal(first.properties.src, "/assets/tab-panels/small/replay.webp")
+})

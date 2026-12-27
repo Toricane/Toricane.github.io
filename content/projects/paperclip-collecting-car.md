@@ -32,9 +32,9 @@ tags:
 
 ## Gallery
 
-![Paperclip-Collecting Car during the competition.](/assets/tab-panels/paperclip-collecting-car-competition.webp)
-
 ![Paperclip-Collecting Car on its test board with batteries, motors, and wiring visible.](/assets/tab-panels/paperclip-collecting-car-build.webp)
+
+![Paperclip-Collecting Car during the competition.](/assets/tab-panels/paperclip-collecting-car-competition.webp)
 
 ## Links
 

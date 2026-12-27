@@ -1,10 +1,12 @@
 ---
 title: "Vancouver AI Data Storytelling"
-description: "Four-round data storytelling competition exploring survey responses through semantic maps, narrated dialogues, and conversational retrieval."
+description: "Survey data storytelling across 3D semantic maps, narrated roundtables, and citation-grounded dialogue."
 date: "2025-05-01"
 modified: "2025-10-01"
 from: "BC + AI Ecosystem Association / Rival Technologies"
 significance: spotlight
+role: "Individual submissions: 3D semantic maps, narrated audio roundtables, and a Flask citation-retrieval app"
+outcome: "2nd place overall and $1,000 Hall of Fame prize across the four-round competition"
 tags:
   - AI
   - Data-Visualization
@@ -13,17 +15,17 @@ tags:
 
 ## Overview
 
-Across the competition, I experimented with ways to let people explore long-form survey answers without reducing them to a few averages. The projects evolved from visual clusters to narrated perspectives and source-grounded conversations.
+Long-form survey responses are hard to read at scale without flattening them into a few summary stats. Across the four-round competition, I tested ways to keep individual answers inspectable while still showing broader themes.
 
 ## Role and constraints
 
-I built individual submissions exploring survey responses through semantic maps, generated roundtable dialogues, and source-grounded conversations across the four-round competition.
+I worked solo across the competition, building interactive 3D semantic maps, generated roundtable audio dialogues, and a citation-backed Flask app for exploring open-ended survey data.
 
 ## Process
 
 Building on my earlier [student-survey exploration](/projects/student-survey-analysis), I used text embeddings, t-SNE, and K-Means to organize open-ended responses into interactive 3D maps for [Round 2](/projects/vancouver-ai-semantic-maps). Users could inspect individual answers alongside the broader clusters.
 
-In [Round 3](/projects/bc-ai-roundtable-dialogues), I extended the maps with generated dialogues between cluster personas, distinct synthesized voices, and synchronized transcripts. These dialogues represent survey themes rather than recordings of respondents. For [Round 4's PlatoAI](/projects/platoai), I built a Flask application combining semantic retrieval and conversational context, with clickable citations exposing the survey responses behind the dialogue.
+In [Round 3](/projects/bc-ai-roundtable-dialogues), I extended the maps with generated dialogues between cluster personas, distinct synthesized voices, and synchronized transcripts. These dialogues represent survey themes rather than recordings of respondents. For [Round 4's PlatoAI](/projects/platoai), I built a Flask application combining semantic retrieval and conversational context, with clickable citations linking back to the underlying survey responses.
 
 ## Result
 
@@ -35,13 +37,13 @@ Placed second overall and received the $1,000 Hall of Fame prize in the four-rou
 
 ## Gallery
 
-![Receiving the $1,000 prize at the Vancouver AI Data Storytelling Hackathon.](/assets/tab-panels/vancouver-ai-data-storytelling-award.webp)
-
 ![Round 2 semantic map of Canadian survey responses.](/assets/tab-panels/vancouver-ai-semantic-maps.webp)
 
 ![Round 3 BC AI survey visualization and narrated dialogue.](/assets/tab-panels/bc-ai-roundtables.webp)
 
 ![Round 4 PlatoAI question-selection interface.](/assets/tab-panels/platoai.webp)
+
+![Receiving the $1,000 prize at the Vancouver AI Data Storytelling Hackathon.](/assets/tab-panels/vancouver-ai-data-storytelling-award.webp)
 
 ## Links
 

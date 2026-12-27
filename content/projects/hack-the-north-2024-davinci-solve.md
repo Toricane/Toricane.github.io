@@ -1,6 +1,6 @@
 ---
 title: "DaVinci Solve"
-description: "AI interview simulation app for CS majors (Gradio, Groq, OpenAI)."
+description: "Gradio prototype for practicing spoken technical interview explanations with Groq and OpenAI."
 when: "2024/09"
 from: Hack the North
 significance: standard

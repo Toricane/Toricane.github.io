@@ -1,14 +1,18 @@
-// One viewport doubles as the index. The three landmarks remain ordinary links.
+// Size the full-bleed harbour to the page, including when the body is zoomed.
+body:has(main.portfolio-home) {
+  container: landing / inline-size;
+}
+
 .portfolio-home .portfolio-home-shell {
   position: relative;
   isolation: isolate;
   align-content: start;
   display: block;
-  width: 100vw;
-  left: 50%;
-  margin: 0 0 0 -50vw;
+  width: 100cqi;
+  margin: 0;
+  margin-inline: calc(50% - 50cqi);
   min-height: max(660px, calc(100svh - var(--portfolio-nav-height)));
-  padding: clamp(38px, 5.8svh, 112px) 16px 0;
+  padding: clamp(36px, 7.5svh, 120px) 16px 0;
   border-bottom: 1px solid var(--portfolio-rule);
   background: var(--portfolio-ink);
   @media (scripting: none) {
@@ -37,7 +41,8 @@
     --sky-shadow: #fff5dd;
   }
   &:has(.portfolio-tap-banner) {
-    min-height: max(980px, 100svh);
+    min-height: max(1080px, 100svh);
+    --pin-top: 60%;
   }
 }
 .harbour-scene {
@@ -51,7 +56,7 @@
 }
 .portfolio-home .portfolio-home-shell .portfolio-home-copy {
   justify-items: center;
-  gap: clamp(14px, 2.4svh, 28px);
+  gap: clamp(16px, 2.7svh, 30px);
   text-align: center;
   max-width: 1120px;
   margin: 0 auto;
@@ -60,7 +65,7 @@
     align-items: start;
     justify-content: center;
     gap: 0.38em;
-    font-size: min(8vw, 11.6svh, 110px);
+    font-size: min(7.5cqi, 10.75svh, 104px);
     color: var(--sky-title);
     filter: drop-shadow(0 0.055em var(--sky-shadow));
     svg {
@@ -70,27 +75,31 @@
     }
   }
   .portfolio-home-markdown {
-    max-width: min(60ch, 94vw);
+    max-width: min(76ch, 100%);
     p,
     a {
       color: var(--sky-text);
     }
     p:first-child {
-      font-size: clamp(1.0625rem, 1.55vw, 1.25rem);
+      font-size: clamp(1.125rem, 1.6cqi, 1.375rem);
       line-height: 1.5;
       text-wrap: balance;
       margin: 0;
+      a {
+        display: inline-block;
+        max-width: 100%;
+      }
     }
     p:last-child {
       justify-content: center;
-      margin: 6px 0 0;
+      margin: 8px 0 0;
       gap: 0 16px;
       a {
         text-decoration: none;
         gap: 6px;
       }
       a::after {
-        content: "↗";
+        content: "↗︎";
         font-weight: 400;
       }
     }
@@ -130,20 +139,28 @@
   cursor: pointer;
   text-decoration: none;
 }
+.harbour-pins {
+  position: absolute;
+  inset-inline: 6%;
+  top: max(52%, var(--pin-top, 0px));
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: start;
+  justify-items: center;
+}
 .harbour-pins a {
-  top: 53%;
-  left: 21%;
-  transform: translate(-50%, -50%);
+  position: relative;
+  width: min(100% - 10px, 132px);
+  padding: 0 4px;
   svg {
     color: #ffac68;
   }
   &:nth-child(2) {
-    left: 50%;
-    top: 57%;
+    margin-block-start: 3.8svh;
   }
   &:nth-child(3) {
-    left: 80%;
-    top: 49%;
+    margin-block-start: -3.8svh;
   }
   &::after {
     content: "";
@@ -219,36 +236,16 @@
   }
 }
 .portfolio-home .home-brief {
-  scroll-margin-top: 0;
-  .portfolio-home-markdown ul {
-    grid-template-columns: 1fr;
-    margin: 26px 0;
-    gap: 16px;
-  }
-  .portfolio-home-markdown li {
-    font-size: 1rem;
-    border: 0;
-    padding: 0 0 0 24px;
-    position: relative;
-  }
-  li::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0.55em;
-    width: 8px;
-    height: 8px;
-    background: var(--portfolio-copper);
-  }
+  scroll-margin-top: -16px;
 }
-@media (max-width: 720px) {
+@container landing (max-width: 720px) {
   .portfolio-home .portfolio-home-shell {
-    min-height: max(748px, calc(100svh - var(--portfolio-nav-height)));
-    padding-top: 26px;
+    min-height: 0;
+    padding-block: 32px clamp(350px, 100cqi, 460px);
     .portfolio-home-copy {
       gap: 13px;
       h1 {
-        font-size: min(14vw, 7.7svh);
+        font-size: min(14.5cqi, 64px);
         flex-direction: column;
         align-items: center;
         gap: 0.08em;
@@ -262,13 +259,17 @@
       }
     }
   }
-  .harbour-pins a {
-    padding: 0 9px;
-    gap: 6px;
-    font-size: 0.75rem;
-    left: 20%;
-    &:nth-child(3) {
-      left: 80%;
+  .harbour-pins {
+    inset-inline: 2%;
+    a {
+      gap: 6px;
+      font-size: 0.75rem;
+      &:nth-child(2) {
+        margin-block-start: 24px;
+      }
+      &:nth-child(3) {
+        margin-block-start: -24px;
+      }
     }
   }
   .harbour-scroll,
@@ -281,7 +282,7 @@
     bottom: 16px;
   }
 }
-@media (max-width: 380px) {
+@container landing (max-width: 380px) {
   .harbour-pins a svg,
   .portfolio-home
     .portfolio-home-shell
@@ -370,127 +371,17 @@
 .story-book .home-chapter {
   scroll-margin-top: 40px;
 }
-.portfolio-home .home-landmark-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  gap: 0.14em 0.34em;
-  max-width: none;
-  svg {
-    display: block;
-    height: clamp(36px, 4.4vw, 62px);
-    width: auto;
-    max-width: 100%;
-  }
-}
-.portfolio-home .portfolio-home-projects__grid {
-  .portfolio-card > a,
-  .portfolio-card[data-significance] > a {
-    border: 1px solid var(--portfolio-rule);
-    border-radius: var(--portfolio-radius);
-    background: var(--portfolio-panel);
-    box-shadow: 0 4px 0 var(--portfolio-rule);
-    box-sizing: border-box;
-  }
-  .portfolio-card > a:is(:hover, :focus-visible),
-  .portfolio-card[data-significance] > a:is(:hover, :focus-visible) {
-    border-color: var(--portfolio-copper);
-    box-shadow: 0 4px 0 var(--portfolio-copper);
-  }
-  .portfolio-card__media {
-    border-bottom: 1px solid var(--portfolio-rule);
-  }
-  .portfolio-card__body {
-    background: transparent;
-  }
-  .portfolio-card h3 {
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--portfolio-frost);
-  }
-  .portfolio-card h3::after {
-    content: " ↗";
-    color: var(--portfolio-copper-soft);
-  }
-  .portfolio-card__meta {
-    font: 500 0.75rem var(--codeFont);
-    color: var(--portfolio-copper-soft);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-}
-@media (min-width: 721px) {
-  .portfolio-home .home-chapter,
-  .portfolio-home .portfolio-home-projects {
-    padding-block: clamp(50px, 6vw, 92px);
-  }
-  .portfolio-home .home-chapter h2,
-  .portfolio-home #selected-projects-title,
-  .portfolio-home #about-title {
-    font-size: clamp(2.125rem, 4vw, 3.75rem);
-    line-height: 1.08;
-    letter-spacing: -0.025em;
-  }
-  .portfolio-home .home-chapter__intro p {
-    font-size: 1.125rem;
-    line-height: 1.62;
-  }
-  .portfolio-home .home-chapter h3 {
-    letter-spacing: -0.015em;
-    font-size: 1.3rem;
-  }
-  .portfolio-home .home-chapter img {
-    border-radius: var(--portfolio-radius);
-  }
-  .portfolio-home .portfolio-home-projects__grid {
-    gap: 20px 24px;
-    .portfolio-card > a,
-    .portfolio-card[data-significance] > a {
-      min-height: 296px;
-      contain-intrinsic-size: auto 296px;
-    }
-    .portfolio-card__body {
-      padding: 14px 16px 16px;
-    }
-    .portfolio-card__media {
-      height: clamp(140px, 14vw, 196px);
-    }
-    .portfolio-card h3 {
-      font-size: clamp(1.125rem, 1.5vw, 1.35rem);
-    }
-    .portfolio-card p {
-      font-size: 0.9375rem;
-      line-height: 1.5;
-      display: block;
-    }
-  }
-}
 @media (max-width: 720px) {
   .story-guide summary span:first-child {
     display: none;
   }
   .story-guide:not([hidden]) strong {
     font-size: 0.875rem;
+    white-space: normal;
+    line-height: 1.15;
   }
 }
-@media (max-width: 540px) {
-  .portfolio-home .portfolio-home-projects__grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .portfolio-home .portfolio-home-projects__grid .portfolio-card__media {
-    height: 140px;
-  }
-  .portfolio-home .portfolio-home-projects__grid .portfolio-card h3 {
-    font-size: 1.125rem;
-  }
-  .portfolio-home .portfolio-home-projects__grid .portfolio-card p {
-    display: block;
-    font-size: 0.875rem;
-  }
-}
-
-@media (max-width: 500px) {
+@container landing (max-width: 500px) {
   .harbour-scroll .scroll-label {
     display: none;
   }

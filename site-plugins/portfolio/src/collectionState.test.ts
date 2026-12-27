@@ -7,7 +7,8 @@ test("shared collection links round trip filters, sort and view without losing o
     view: "timeline" as const,
     sort: "date" as const,
     query: "AI & hardware",
-    highlights: true,
+    highlights: "featured" as const,
+    tags: ["robotics", "embedded-systems"],
   }
   const href = collectionUrl("https://example.com/projects/?campaign=hello#archive", state)
   const url = new URL(href, "https://example.com")
@@ -27,17 +28,22 @@ test("invalid view/sort values fall back to defaults and empty tags are ignored"
       view: "gallery",
       sort: "significance",
       query: "",
-      highlights: false,
+      highlights: "all",
+      tags: [],
     },
   )
 })
 
-test("legacy tag links become editable text searches", () => {
-  const state = readCollectionState(new URLSearchParams("q=maker&tag=robotics&tag=robotics"))
-  assert.equal(state.query, "maker robotics")
+test("shared tag links normalize topics and preserve legacy combined highlights", () => {
+  const state = readCollectionState(
+    new URLSearchParams("q=maker&tag=Robotics&tag=robotics&tag=Data+Analysis&highlights=1"),
+  )
+  assert.equal(state.query, "maker")
+  assert.equal(state.highlights, "highlights")
+  assert.deepEqual(state.tags, ["robotics", "data-analysis"])
   assert.equal(
     collectionUrl("https://example.com/projects/?tag=robotics", state),
-    "/projects/?q=maker+robotics",
+    "/projects/?q=maker&highlights=1&tag=robotics&tag=data-analysis",
   )
 })
 

@@ -1,6 +1,6 @@
 ---
 title: "Scoped"
-description: "Browser extension for collecting UBC SCOPE job listings and exploring them with local search, filters, saved positions, and a globe."
+description: "Browser extension collecting UBC SCOPE job listings for local MiniLM semantic search, filters, and a globe."
 date: "2026-10-09"
 modified: "2026-10-10"
 from: "Independent"

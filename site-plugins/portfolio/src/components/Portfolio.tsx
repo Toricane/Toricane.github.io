@@ -17,7 +17,6 @@ import fs from "node:fs"
 import path from "node:path"
 import type { GalleryImage } from "../galleryExtractor"
 import { imageVariant } from "../imageVariant"
-import { publicVisitsLabel, type PublicVisits } from "../publicVisits"
 import { isRecentNewsletter, type NewsletterPost } from "../newsletter"
 import {
   homeChapters,
@@ -28,7 +27,7 @@ import {
   type HomeProjectStory,
 } from "../homeContent"
 import { selectHomeProjects } from "../homeProjects"
-import { promoteProjectLinks } from "../entryContent"
+import { extractProjectActions, hasLinksSection } from "../entryContent"
 import { applyLinkIconsToHast, linkIconMapFromFilenames, type LinkIconMap } from "../linkIcons"
 import { displayPeriod, formatMonthYear, projectDateBounds } from "../dates"
 import {
@@ -356,6 +355,7 @@ function filterDataset(
 ): {
   "data-filter-text": string
   "data-filter-significance": string
+  "data-filter-tags": string
   "data-sort-significance": string
   "data-sort-recency": string
   "data-sort-title": string
@@ -369,6 +369,7 @@ function filterDataset(
   return {
     "data-filter-text": text,
     "data-filter-significance": filterSignificance(data.significance),
+    "data-filter-tags": JSON.stringify(tags.map(tagSlug)),
     "data-sort-significance": String(significanceRank(data.significance)),
     "data-sort-recency": String(recency),
     "data-sort-title": (data.title ?? "").toLowerCase(),
@@ -484,8 +485,7 @@ function CardMedia({
   preview?: boolean
 }) {
   if (!images.length) return null
-  // Only the compact homepage preview may select a timeline-sized source.
-  const thumbnail = preview ? imageVariant(images[0].src, "preview") : images[0].src
+  const thumbnail = imageVariant(images[0].src, "preview")
   const responsive =
     thumbnail === images[0].src
       ? {}
@@ -493,7 +493,9 @@ function CardMedia({
           srcSet: thumbnail + " 256w, " + images[0].src + " 800w",
           sizes:
             (lazy ? "auto, " : "") +
-            "(max-width: 720px) calc(100vw - 88px), (max-width: 1100px) calc((100vw - 124px) / 2), (max-width: 1328px) calc((100vw - 136px) / 3), 398px",
+            (preview
+              ? "(max-width: 720px) calc(100vw - 88px), (max-width: 1100px) 40vw, 330px"
+              : "(max-width: 659px) calc(100vw - 24px), (max-width: 1039px) calc((100vw - 66px) / 2), 414px"),
         }
   if (images.length === 1) {
     return (
@@ -525,6 +527,7 @@ function CardMedia({
           <img
             src={image.src}
             alt={image.alt}
+            {...(index === 0 ? responsive : {})}
             loading={!lazy && index === 0 ? "eager" : "lazy"}
             decoding="async"
           />
@@ -552,10 +555,14 @@ function CollectionCard({
 }) {
   const data = frontmatter(file)
   const type = section === "projects" ? "project" : "award"
-  const images = preview ? cardImages(file).slice(0, 1) : cardImages(file)
+  const images = cardImages(file).slice(0, 1)
   const Heading = preview ? "h3" : "h2"
   const shown = visibleSignificance(data.significance)
   const filters = filterDataset(data, section)
+  const distinctFrom =
+    data.from && data.from.trim().toLowerCase() !== (data.title ?? "").trim().toLowerCase()
+      ? data.from
+      : undefined
   return (
     <li
       class={`portfolio-card portfolio-card--${type}`}
@@ -571,7 +578,7 @@ function CollectionCard({
             {shown && !preview && <span>{shown}</span>}
           </div>
           <Heading>{data.title}</Heading>
-          {!preview && data.from && <p class="portfolio-card__from">{data.from}</p>}
+          {!preview && distinctFrom && <p class="portfolio-card__from">{distinctFrom}</p>}
           {data.description && <p>{data.description}</p>}
           <TagList tags={preview ? data.tags?.slice(0, 2) : data.tags} compact />
         </div>
@@ -1062,15 +1069,17 @@ function TagIndex({ allFiles }: { allFiles: PortfolioFile[] }) {
 }
 
 function Collection({ section, allFiles }: { section: Section; allFiles: PortfolioFile[] }) {
-  const visits = publicVisitsLabel(
-    allFiles.find((file) => file.slug === `${section}/index`)?.portfolioCollectionVisits as
-      PublicVisits | undefined,
-    "entry",
-  )
   const items = itemsForSection(allFiles, section)
   const galleryItems = [...items].sort((a, b) => compareGallery(a, b, section))
   const title = section[0].toUpperCase() + section.slice(1)
   const grouped = section === "projects" ? null : groupTimelineEntries(items, section, allFiles)
+  const topics = new Map<string, string>()
+  for (const file of items) {
+    for (const tag of tagList(frontmatter(file).tags)) topics.set(tagSlug(tag), displayTag(tag))
+  }
+  const topicOptions = [...topics].sort(([, a], [, b]) =>
+    a.localeCompare(b, undefined, { sensitivity: "base" }),
+  )
 
   return (
     <main
@@ -1084,45 +1093,79 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
           <div class="room-detail" aria-hidden="true">
             <i />
           </div>
-          <h1 aria-label={title}>
+          <h1 id={`${section}-title`} aria-label={title}>
             <Word word={title} />
           </h1>
-          {visits && (
-            <p class="portfolio-collection__visits" data-portfolio-collection-visits>
-              {visits}
-            </p>
-          )}
         </div>
-        <label class="archive-search">
-          <span class="portfolio-filters__label">Search {section}</span>
-          <input
-            type="search"
-            data-filter-search
-            placeholder={`Search ${section}…`}
-            autocomplete="off"
-            spellcheck={false}
-          />
-        </label>
-        <p data-collection-count>
-          <span data-collection-count-visible>{items.length}</span>
-          {" of "}
-          {items.length} entries
-        </p>
-        <div class="portfolio-heading__actions">
-          <div class="portfolio-heading__toggles">
-            <div
-              class="portfolio-view-toggle"
-              role="group"
-              aria-label="Sort order"
-              data-sort-toggle
+      </div>
+      <div class="archive-controls">
+        <div class="archive-controls__toolbar">
+          <label class="archive-search">
+            <span class="portfolio-filters__label">Search {section}</span>
+            <svg
+              class="archive-search__icon"
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
             >
-              <button type="button" data-sort-mode="significance" aria-pressed="true">
-                Highlights first
-              </button>
-              <button type="button" data-sort-mode="date" aria-pressed="false">
-                Newest first
-              </button>
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              data-filter-search
+              placeholder="Search…"
+              autocomplete="off"
+              spellcheck={false}
+            />
+          </label>
+          <details class="archive-filters" data-filter-panel>
+            <summary>
+              Filters
+              <span data-filter-total hidden />
+              <svg
+                class="archive-filters__chevron"
+                aria-hidden="true"
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 6l4 4 4-4" />
+              </svg>
+            </summary>
+            <div class="archive-filters__options">
+              <fieldset>
+                <legend>Highlights</legend>
+                <label>
+                  <input type="checkbox" data-filter-highlight="spotlight" /> Spotlight
+                </label>
+                <label>
+                  <input type="checkbox" data-filter-highlight="featured" /> Featured
+                </label>
+              </fieldset>
+              <label class="archive-filters__topics">
+                Topics
+                <select data-filter-topic aria-label="Add a topic">
+                  <option value="">Add a topic</option>
+                  {topicOptions.map(([slug, label]) => (
+                    <option value={slug}>{label}</option>
+                  ))}
+                </select>
+              </label>
             </div>
+          </details>
+          <div class="archive-controls__view">
             <div class="portfolio-view-toggle" role="group" aria-label="View mode">
               <button type="button" data-view-mode="gallery" aria-pressed="true">
                 Gallery
@@ -1131,9 +1174,27 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
                 Timeline
               </button>
             </div>
+            <label class="archive-sort" data-sort-toggle>
+              <span>Sort</span>
+              <select data-sort-mode aria-label="Sort order">
+                <option value="significance">Highlights first</option>
+                <option value="date">Newest first</option>
+              </select>
+            </label>
           </div>
-          <button type="button" class="portfolio-filter-toggle" data-filter-toggle>
-            Highlights
+        </div>
+        <div class="archive-controls__results">
+          <p data-collection-count role="status" aria-atomic="true">
+            <span data-collection-count-visible>{items.length}</span> of {items.length} {section}
+          </p>
+          <div
+            class="archive-active-filters"
+            data-active-filters
+            aria-label="Active filters"
+            hidden
+          />
+          <button type="button" class="archive-reset" data-filter-reset hidden>
+            Clear filters
           </button>
         </div>
       </div>
@@ -1217,7 +1278,7 @@ function prepareHomeContent(node: HomeNode) {
       ...(src !== preview
         ? {
             srcSet: `${preview} 256w, ${src} 800w`,
-            sizes: "(max-width: 720px) calc(100vw - 48px), 420px",
+            sizes: "auto, (max-width: 900px) calc(100vw - 24px), 660px",
           }
         : {}),
     })
@@ -1298,7 +1359,6 @@ function PhotoCoverflow({ allFiles }: { allFiles: PortfolioFile[] }) {
                 <img
                   src={src}
                   alt={caption}
-
                   loading={index === 0 ? "eager" : "lazy"}
                   decoding="async"
                   {...(index === 0 ? { fetchpriority: "high" as const } : {})}
@@ -1308,7 +1368,7 @@ function PhotoCoverflow({ allFiles }: { allFiles: PortfolioFile[] }) {
                     {String(index + 1).padStart(2, "0")} / {String(photos.length).padStart(2, "0")}
                   </span>
                   <span class="print-caption">{caption}</span>
-                  {photo.link && <span class="home-photo-reel__story">View story ↗</span>}
+                  {photo.link && <span class="home-photo-reel__story">View story ↗︎</span>}
                 </figcaption>
               </figure>
             )
@@ -1375,30 +1435,54 @@ function PhotoCoverflow({ allFiles }: { allFiles: PortfolioFile[] }) {
 
 function HomeProject({ file }: { file: PortfolioFile }) {
   const data = frontmatter(file)
+  const image = entryImages(file, 1)[0]
+  const previewSrc = image ? imageVariant(image.src, "preview") : undefined
+  const smallSrc = image ? imageVariant(image.src, "small") : undefined
   const story = (file as { homeProjectStory?: HomeProjectStory }).homeProjectStory ?? {}
   const distinctResult =
     story.result && story.result !== data.description && story.result !== story.contribution
   return (
     <li class="home-project">
       <div class="home-project__copy">
-        <p class="home-project__meta">
-          {displayDate(data)}
-          {data.from && <> · {data.from}</>}
-        </p>
-        <h3>
-          <a href={linkFor(file)} data-portfolio-open={cleanSlug(file)}>
-            {data.title} <span aria-hidden="true">↗</span>
+        <header>
+          <a class="home-project__link" href={linkFor(file)} data-portfolio-open={cleanSlug(file)}>
+            {image && smallSrc && (
+              <span class="home-project__thumb">
+                <img
+                  src={previewSrc ?? smallSrc}
+                  alt=""
+                  srcSet={
+                    previewSrc && previewSrc !== smallSrc
+                      ? `${previewSrc} 256w, ${smallSrc} 800w`
+                      : undefined
+                  }
+                  sizes="124px"
+                  width="256"
+                  height="160"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </span>
+            )}
+            <span class="home-project__heading">
+              <span class="home-project__meta">
+                {displayDate(data)}
+                {data.from && data.from !== data.title && <> · {data.from}</>}
+              </span>
+              <h3>
+                {data.title} <span aria-hidden="true">↗︎</span>
+              </h3>
+            </span>
           </a>
-        </h3>
-        {!story.contribution && data.description && <p>{data.description}</p>}
-        {story.contribution && (
+        </header>
+        {(story.contribution || data.description) && (
           <p class="home-project__detail">
-            <span>My contribution</span>
-            {story.contribution}
+            <span>{story.contribution ? "My contribution" : "The project"}</span>
+            {story.contribution || data.description}
           </p>
         )}
         {distinctResult && (
-          <p class="home-project__detail">
+          <p class="home-project__detail home-project__result">
             <span>The result</span>
             {story.result}
           </p>
@@ -1443,6 +1527,23 @@ function HomeMilestone({ file }: { file: PortfolioFile }) {
   )
 }
 
+function HomeStoryNodes({ nodes }: { nodes: HomeNode[] }) {
+  return (
+    <>
+      {nodes.map((node) => {
+        const caption = node.properties?.["data-lightbox-caption"]
+        if (typeof caption !== "string") return homeJsx([node])
+        return (
+          <figure class="home-story-figure">
+            {homeJsx([node])}
+            {caption && <figcaption>{caption}</figcaption>}
+          </figure>
+        )
+      })}
+    </>
+  )
+}
+
 function HomeChapter({
   heading,
   nodes,
@@ -1466,14 +1567,11 @@ function HomeChapter({
         aria-labelledby={`${id}-title`}
       >
         <header class="home-chapter__heading">
-          <div aria-hidden="true" class="chapter-number">
-            Chapter {String(index + 1).padStart(2, "0")}
-          </div>
           <h2 id={`${id}-title`}>{homeText(heading)}</h2>
+          {nodes.some((node) => homeText(node).trim()) && (
+            <div class="home-chapter__intro">{homeJsx(nodes)}</div>
+          )}
         </header>
-        {nodes.some((node) => homeText(node).trim()) && (
-          <div class="home-chapter__intro">{homeJsx(nodes)}</div>
-        )}
         <ul class="home-additional-work__stories">
           {additionalProjects.map((file) => (
             <HomeProject file={file} />
@@ -1515,9 +1613,6 @@ function HomeChapter({
         aria-labelledby={`${id}-title`}
       >
         <div class="home-contact__copy">
-          <div aria-hidden="true" class="chapter-number">
-            Chapter {String(index + 1).padStart(2, "0")}
-          </div>
           <h2 id={`${id}-title`}>{homeText(heading)}</h2>
           {homeJsx(paragraphs.slice(0, 1))}
         </div>
@@ -1548,17 +1643,26 @@ function HomeChapter({
     )
     if (linkIndex >= 0) trailingLinks.push(...lastGroup.splice(linkIndex))
   }
+  const leadContent = milestones ? lead.filter((node) => node.tagName !== "ul") : lead
+  // An image before the first subsection leads a photo essay. Keep group
+  // images with their own headings in the illustrated column layout.
+  const isPhoto = (node: HomeNode) => typeof node.properties?.["data-lightbox-caption"] === "string"
+  const photos = milestones ? [] : leadContent.filter(isPhoto)
+  const intro = leadContent.filter((node) => !isPhoto(node))
   return (
     <section
       class={`portfolio-home-section home-chapter home-chapter--${id}`}
+      data-photo-essay={photos.length ? true : undefined}
       id={id}
       aria-labelledby={`${id}-title`}
     >
       <header class="home-chapter__heading">
-        <div aria-hidden="true" class="chapter-number">
-          Chapter {String(index + 1).padStart(2, "0")}
-        </div>
         <h2 id={`${id}-title`}>{homeText(heading)}</h2>
+        {!milestones && intro.length > 0 && (
+          <div class="home-chapter__intro">
+            <HomeStoryNodes nodes={intro} />
+          </div>
+        )}
       </header>
       {linkedAwards.length > 0 && (
         <div class="home-milestones">
@@ -1578,21 +1682,23 @@ function HomeChapter({
           )}
         </div>
       )}
-      {lead.length > 0 && (
-        <div class="home-chapter__intro">
-          {homeJsx(milestones ? lead.filter((node) => node.tagName !== "ul") : lead)}
+      {photos.length > 0 && (
+        <div class="home-chapter__photos">
+          <HomeStoryNodes nodes={photos} />
         </div>
       )}
       {groups.length > 0 && (
         <div class="home-chapter__groups">
           {groups.map((group) => (
-            <div class="home-chapter__group">{homeJsx(group)}</div>
+            <div class="home-chapter__group">
+              <HomeStoryNodes nodes={group} />
+            </div>
           ))}
         </div>
       )}
-      {trailingLinks.length > 0 && (
+      {(trailingLinks.length > 0 || (milestones && leadContent.length > 0)) && (
         <nav class="home-chapter__actions" aria-label="Explore this chapter">
-          {homeJsx(trailingLinks)}
+          {homeJsx(milestones ? leadContent : trailingLinks)}
         </nav>
       )}
     </section>
@@ -1627,9 +1733,7 @@ function HomeProjects({ allFiles }: { allFiles: PortfolioFile[] }) {
       aria-labelledby="selected-projects-title"
     >
       <header class="portfolio-home-projects__heading">
-        <h2 id="selected-projects-title" class="home-landmark-title" aria-label="Selected projects">
-          <BitmapWords text="Selected projects" />
-        </h2>
+        <h2 id="selected-projects-title">Selected projects</h2>
         <dl class="portfolio-home-projects__stats">
           {stats.map(({ label, value, href }) => (
             <div>
@@ -1682,6 +1786,12 @@ function Home(props: QuartzComponentProps) {
   applyLinkIconsToHast(tree, icons)
   prepareHomeContent(tree as HomeNode)
   const { intro, chapters } = homeChapters(tree as HomeNode)
+  const introParagraphs = intro.filter((node) => node.tagName === "p")
+  const profileLinks = introParagraphs.find((node) =>
+    node.children?.some((child) => String(child.properties?.href ?? "").startsWith("mailto:")),
+  )
+  const heroIntro = introParagraphs.find((node) => node !== profileLinks)
+  const about = intro.filter((node) => node !== heroIntro && node !== profileLinks)
   const chapterProjects = homeStoryProjectSlugs(chapters.flatMap((chapter) => chapter.nodes))
   const additionalProjects = selectHomeProjects(itemsForSection(props.allFiles, "projects")).filter(
     (file) => !chapterProjects.has(cleanSlug(file)),
@@ -1726,29 +1836,23 @@ function Home(props: QuartzComponentProps) {
           </div>
           <HarbourTitle />
           <div class="portfolio-home-markdown">
-            {homeJsx(intro.filter((node) => node.tagName !== "ul"))}
+            {heroIntro && homeJsx([heroIntro])}
+            {profileLinks && homeJsx([profileLinks])}
           </div>
         </section>
         <HarbourMap awards={sectionHref("awards")} />
       </div>
       <section class="home-brief" id="about" aria-labelledby="about-title">
         <div>
-          <h2 id="about-title" aria-label="About me">
-            <Word word="About me" />
-          </h2>
-          <div class="portfolio-home-markdown">
-            {homeJsx(intro.filter((node) => node.tagName === "ul"))}
-          </div>
+          <h2 id="about-title">About me</h2>
+          <div class="home-brief__notes">{homeJsx(about)}</div>
           <nav class="portfolio-section-links" aria-label="Portfolio sections">
             {sections.map((section) => (
               <a data-room={section} href={sectionHref(section)}>
                 <span>
-                  {section}
-                  <small>
-                    {counts[section]} {section === "projects" ? "things built" : "distinctions"}
-                  </small>
+                  {counts[section]} {section}
                 </span>
-                <span aria-hidden="true">↗</span>
+                <span aria-hidden="true">↗︎</span>
               </a>
             ))}
           </nav>
@@ -1792,56 +1896,119 @@ function EntryHeading({ fileData, tree }: QuartzComponentProps) {
   const slug = String(fileData.slug ?? "")
   const section = sections.find((candidate) => slug.startsWith(`${candidate}/`))
   const hero = entryImages(fileData as PortfolioFile, 1)[0]
-  const visits = section
-    ? publicVisitsLabel(fileData.portfolioEntryVisits as PublicVisits | undefined, "entry")
-    : undefined
+  const period = displayDate(data)
 
   // renderPage provides a per-page clone; modals fetch this same rendered HTML.
-  if (section === "projects") promoteProjectLinks(tree as Root)
+  const actions = section === "projects" ? extractProjectActions(tree as Root) : []
+  const showLinksJump = hasLinksSection(tree as Root)
 
   return (
     <div class="portfolio-entry-heading" data-section={section} data-portfolio-entry-heading>
       {section && (
         <a class="portfolio-back" href={sectionHref(section)}>
-          ← {section}
+          <span aria-hidden="true">←</span> {section}
         </a>
       )}
+      <div class="portfolio-entry-summary">
+        {(data.from || period) && (
+          <p class="portfolio-entry-heading__meta">
+            {data.from && <span>{data.from}</span>}
+            {data.from && period && <span aria-hidden="true">·</span>}
+            {period && <span>{period}</span>}
+          </p>
+        )}
+        <h1>{data.title}</h1>
+        {data.description && <p class="portfolio-entry-heading__description">{data.description}</p>}
+        {(data.role || data.outcome) && (
+          <dl class="portfolio-entry-facts">
+            {data.role && (
+              <div>
+                <dt>My contribution</dt>
+                <dd>{data.role}</dd>
+              </div>
+            )}
+            {data.outcome && (
+              <div>
+                <dt>Result</dt>
+                <dd>{data.outcome}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+        {(actions.length > 0 || showLinksJump) && (
+          <nav
+            class="portfolio-entry-actions"
+            id={showLinksJump ? undefined : "links"}
+            aria-label={section === "awards" ? "Award links" : "Project links"}
+          >
+            {actions.map((anchor) => {
+              const href = String(anchor.properties?.href ?? "")
+              const label = homeText(anchor).split("|")[0].trim()
+              const external = /^https?:\/\//i.test(href)
+              return (
+                <a
+                  href={href}
+                  target={external ? "_blank" : undefined}
+                  rel={external ? "noreferrer" : undefined}
+                >
+                  <span>{label}</span>
+                  <svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M5 11L11 5M6 5h5v5" />
+                  </svg>
+                </a>
+              )
+            })}
+            {showLinksJump && (
+              <a
+                href="#links"
+                class="portfolio-entry-actions__jump"
+                data-entry-links-jump
+                title="Jump to Links section"
+              >
+                <span>Links</span>
+                <svg
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M8 3.5v9M4.5 9 8 12.5 11.5 9" />
+                </svg>
+              </a>
+            )}
+          </nav>
+        )}
+        <TagList tags={data.tags} linked />
+      </div>
       {hero && (
         <figure class="portfolio-entry-cover">
-          <img src={imageVariant(hero.src, "small")} alt={hero.alt || ""} decoding="async" />
+          <button
+            type="button"
+            class="home-chapter-media"
+            data-portfolio-lightbox=""
+            data-lightbox-src={hero.src}
+            data-lightbox-caption={hero.alt}
+            aria-label={hero.alt ? `Expand ${hero.alt}` : "Expand project image"}
+          >
+            <img src={imageVariant(hero.src, "small")} alt="" decoding="async" />
+          </button>
+          {hero.alt && <figcaption>{hero.alt}</figcaption>}
         </figure>
-      )}
-      <h1>{data.title}</h1>
-      {(data.from || displayDate(data) || visits) && (
-        <p class="portfolio-entry-heading__meta">
-          {data.from && <span>{data.from}</span>}
-          {data.from && displayDate(data) && <span aria-hidden="true">·</span>}
-          {displayDate(data) && <span>{displayDate(data)}</span>}
-          {visits && (
-            <>
-              {(data.from || displayDate(data)) && <span aria-hidden="true">·</span>}
-              <span data-portfolio-entry-visits>{visits}</span>
-            </>
-          )}
-        </p>
-      )}
-      <TagList tags={data.tags} compact linked />
-      {data.description && <p class="portfolio-entry-heading__description">{data.description}</p>}
-      {(data.role || data.outcome) && (
-        <dl class="portfolio-entry-facts">
-          {data.role && (
-            <div>
-              <dt>Role</dt>
-              <dd>{data.role}</dd>
-            </div>
-          )}
-          {data.outcome && (
-            <div>
-              <dt>Outcome</dt>
-              <dd>{data.outcome}</dd>
-            </div>
-          )}
-        </dl>
       )}
     </div>
   )
@@ -1858,9 +2025,11 @@ function SiteNav({ slug }: { slug: string }) {
           />
           <path d="M0 22v-4h3v-4h3v-4h3V6h3V2h4v4h3v4h3v4h3v-2h3v4h3v3h3v3H19v-4h-3v-4h-4v-4h-1v4H9v4H6v4z" />
         </svg>
-        Prajwal<span class="portfolio-nav__surname"> Prashanth</span>
-        <span class="portfolio-name-dot" aria-hidden="true">
-          .
+        <span class="portfolio-nav__name">
+          Prajwal<span class="portfolio-nav__surname"> Prashanth</span>
+          <span class="portfolio-name-dot" aria-hidden="true">
+            .
+          </span>
         </span>
       </a>
       <div class="portfolio-nav__actions">
@@ -1945,16 +2114,30 @@ function ModalHost() {
       hidden
     >
       <div class="portfolio-modal__backdrop" data-portfolio-modal-close aria-hidden="true" />
-      <div class="portfolio-modal__panel" data-portfolio-modal-panel tabindex={-1}>
-        <div class="portfolio-modal__controls">
+      <div class="portfolio-modal__stage" data-portfolio-modal-stage>
+        <div class="portfolio-modal__controls" data-portfolio-modal-controls>
           <button
             type="button"
+            class="portfolio-modal__back"
             data-portfolio-modal-back
             aria-label="Back to related entry"
             title="Back to related entry"
             hidden
           >
-            ↶
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M7.5 6.5 3.5 10l4 3.5" />
+              <path d="M4 10h8a4 4 0 1 1 0 8h-2" />
+            </svg>
           </button>
           <nav
             class="portfolio-modal__navigation"
@@ -1964,45 +2147,103 @@ function ModalHost() {
           >
             <button
               type="button"
+              class="portfolio-modal__step portfolio-modal__step--prev"
               data-modal-step="-1"
               aria-label="Previous entry"
               aria-keyshortcuts="ArrowLeft"
               title="Previous entry (Left arrow)"
             >
-              ←
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M15.5 10H4.5M9 5.5 4.5 10 9 14.5" />
+              </svg>
             </button>
-            <span data-modal-position aria-live="polite" aria-atomic="true" />
+            <span
+              class="portfolio-modal__position"
+              data-modal-position
+              aria-live="polite"
+              aria-atomic="true"
+            />
             <button
               type="button"
+              class="portfolio-modal__step portfolio-modal__step--next"
               data-modal-step="1"
               aria-label="Next entry"
               aria-keyshortcuts="ArrowRight"
               title="Next entry (Right arrow)"
             >
-              →
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4.5 10h11M11 5.5 15.5 10 11 14.5" />
+              </svg>
             </button>
           </nav>
           <div class="portfolio-modal__utilities">
             <button
               type="button"
+              class="portfolio-modal__enlarge"
               data-portfolio-modal-enlarge
               aria-label="Open full page"
               title="Open full page"
             >
-              ↗
+              <svg
+                aria-hidden="true"
+                width="17"
+                height="17"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M6 14 14 6M8 6h6v6" />
+              </svg>
             </button>
             <button
               type="button"
+              class="portfolio-modal__close"
               data-portfolio-modal-close
               aria-label="Close"
               aria-keyshortcuts="Escape"
               title="Close (Escape)"
             >
-              ×
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.85"
+                stroke-linecap="round"
+              >
+                <path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5" />
+              </svg>
             </button>
           </div>
         </div>
-        <div class="portfolio-modal__scroll" data-portfolio-modal-body />
+        <div class="portfolio-modal__panel" data-portfolio-modal-panel tabindex={-1}>
+          <div class="portfolio-modal__scroll" data-portfolio-modal-body />
+        </div>
       </div>
       <nav class="portfolio-modal__minimap" data-modal-minimap aria-label="Gallery map" hidden>
         <div class="portfolio-modal__minimap-title">Gallery map</div>
@@ -2044,14 +2285,10 @@ function LightboxHost() {
   )
 }
 
-function SiteFooter({ stats }: { stats?: PublicVisits }) {
-  const visits = publicVisitsLabel(stats)
+function SiteFooter() {
   return (
     <footer class="portfolio-footer">
-      <div class="portfolio-footer__meta">
-        <span>© {new Date().getFullYear()} Prajwal Prashanth</span>
-        {visits && <span class="portfolio-footer__visits">{visits}</span>}
-      </div>
+      <span>© {new Date().getFullYear()} Prajwal Prashanth</span>
       <nav aria-label="Footer navigation">
         <a href="/index.xml">RSS</a>
         <ResumeLink>Resume</ResumeLink>
@@ -2097,12 +2334,7 @@ export default (() => {
         ) : dataOnly ? null : (
           <EntryHeading {...props} />
         )}
-        <SiteFooter
-          stats={
-            props.allFiles.find((file) => file.slug === "index")?.portfolioPublicVisits as
-              PublicVisits | undefined
-          }
-        />
+        <SiteFooter />
         <ModalHost />
         <LightboxHost />
         <LinkIconsData />

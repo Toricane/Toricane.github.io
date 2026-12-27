@@ -54,11 +54,11 @@ Projects with known date ranges use:
 
 Gallery (all collections) sorts by `significance` then recency (`when` for awards/month-only projects, `modified ?? date` for ranged projects). Award timelines stay month-grouped; the projects timeline is a vertical Git-style lane graph (packed start/end/pause/node months from `date`/`modified`/`pause*`/`restart*`/`node*`, compact gap markers for empty stretches, dashed hiatus segments, optional `parent`/`series` curves — not a linear calendar scale).
 
-Collection pages include client-side **filters**: text search (title / from / description), Highlights chips (Spotlight / Featured), and tag chips (intersection). Filters apply to both Gallery and Timeline views. Gallery also has a **Sort** toggle: Highlights-then-date (default) or date-then-Highlights.
+Collection pages include client-side **filters** for text search, Spotlight and Featured, and exact topics (tag intersection). Filters apply to both Gallery and Timeline views. Gallery also has a **Sort** dropdown for Highlights first (default) or Newest first.
 
 **Keep `projects/` and `awards/` as separate collections.** Hackathon builds live in `projects/` with the `hackathon` tag. Use `content/templates/hackathon.md` for month-only builds: `when` preserves the known month and renders a completed point in the project timeline. Use the normal project date range schema only when real start/end dates are known. Related builds can use `parent` / `series` or shared tags. Keep old hackathon entry URLs as `aliases` on migrated notes.
 
-Optional, unused until filled: `role`, `outcome` (entry facts). Do not invent copy.
+Optional `role` and `outcome` supply the contribution and result shown at the top of entries and modals. Leave either field absent when it lacks verified copy. Project actions come from `## Links`. Describe demo, website, report and source links accurately so the appropriate ones appear up front.
 
 **Do not use:** `cover`, `groupSummary`, `badges`, `tools`, `featured`, or `period` on collection entries. Do not use `date` on awards or month-only hackathon projects.
 
@@ -120,20 +120,15 @@ browser's dependency on an external RSS proxy. Browser storage is
 unnecessary for this feed. A failed refresh preserves the last-good feed; the home
 preview only appears when that post is within four calendar months of build time.
 Stale previews and their remote thumbnails are excluded from home HTML, while the
-Substack link remains. New posts are picked up on the next site build. See the
+Substack link remains. The next site build picks up new posts, including the monthly Pages rebuild. See the
 [plugin README](site-plugins/portfolio/README.md) for responsive dimensions, cache
 behavior, and newsletter tests.
 
-The footer's public visit count is fetched at build time by
-`createPublicVisitsPlugin()`, using the `GOATCOUNTER_API_TOKEN` Actions secret
-(or the ignored local `.env.pulse`). It exposes only the last completed month's
-aggregate page visits and month, excludes event paths, and is omitted if missing
-or unavailable. Project and award entries show their own monthly counts in the
-heading metadata (also in modals), sharing the same fetch and combining known
-aliases and URL variants. Collection headings show visits to their listing page,
-rather than summing visits to entries. Detailed reports are local
-under ignored `private/portfolio-pulse/`; never publish those reports or the API
-key. See [Portfolio pulse](scripts/PORTFOLIO-PULSE.md) for setup and count semantics.
+Public visit counts are not displayed on the site, and the build does not fetch
+GoatCounter statistics. Detailed analytics reports stay local under ignored
+`private/portfolio-pulse/`; never publish those reports or the API key. See
+[Portfolio pulse](scripts/PORTFOLIO-PULSE.md) for private report setup and count
+semantics.
 
 ## Image variants
 
@@ -156,8 +151,10 @@ Project timeline filtering caches inputs/original layout and defers graph rebuil
 while Gallery is visible. Text search is debounced by 100ms; unchanged matching
 projects and layout reuse the graph. See the plugin README for details.
 
-Gallery card links use `content-visibility: auto` with a 240px intrinsic height
-matching their reserved slot. Keep this aligned with card sizing. Card tag surfaces
+Gallery card links use `content-visibility: auto` with intrinsic block sizes
+aligned to card height: 240px for text-only cards, 430px for project/tag cards
+with 16:9 lead media, 460px for award cards with 3:2 lead media, and 390px on
+narrow phones (`<= 659px`). Keep this aligned with card sizing. Card tag surfaces
 are opaque: do not restore per-tag backdrop blurs, which add substantial rendering
 cost across a collection. Light-mode highlights use metallic borders/surfaces and
 filled labels with dark ink titles; keep accent colors separate from text contrast.

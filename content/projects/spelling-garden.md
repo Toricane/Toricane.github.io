@@ -13,7 +13,7 @@ tags:
 
 ## Overview
 
-I started Spelling Garden so my younger brother could prepare for his spelling bee competition by hearing words read aloud and practicing recalling their spellings. The idea was to bring the experience of a spelling bee into daily practice, with spaced repetition to support learning and memorization.
+I started Spelling Garden so my younger brother could prepare for his spelling bee by hearing words read aloud and practicing them daily with spaced repetition.
 
 ## Role and constraints
 

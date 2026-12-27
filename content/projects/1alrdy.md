@@ -1,6 +1,6 @@
 ---
 title: 1ALRDY
-description: 3D-printed rubber band-powered car
+description: "3D-printed single-rubber-band car that won both 3 m speed (1.483 s) and distance (11.72 m) races."
 date: 2025-09-15
 modified: 2025-12-06
 from: Langara

@@ -1,6 +1,6 @@
 ---
 title: Closed-loop motor speed controller
-description: A breadboard circuit measures motor speed with an optical sensor and adjusts the drive current to follow a speed set by a dial.
+description: "Breadboard optical-feedback circuit measuring motor speed and adjusting drive current to match a dial."
 date: 2026-11-04
 modified: 2026-12-06
 from: UBC Engineering Physics (ENPH 259)

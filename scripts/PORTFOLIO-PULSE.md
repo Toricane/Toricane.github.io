@@ -1,13 +1,8 @@
 # Portfolio pulse
 
-Generate a local report from `prajwal.goatcounter.com` with Node.js 22+. The
-detailed report stays local. A separate build-side plugin publishes only last
-month's page-visit total in the website footer.
-Project and award entry headings also show their own visit total for that same
-month, including in modals. Known alias, `.html`, and trailing-slash variants
-contribute to the entry's count. Projects and Awards listing headings show visits
-to the listing page itself, combining slash and index URL variants. Cards do not
-show counts.
+Generate a local report from `prajwal.goatcounter.com` with Node.js 22+. Reports
+stay strictly local; public visit counts are not displayed on the website or
+fetched during site builds.
 
 ## API key
 
@@ -25,24 +20,6 @@ GOATCOUNTER_API_TOKEN=paste-your-token-here
 in `quartz.config.yaml`, `content/`, client scripts, a report, or a chat message.
 An existing `GOATCOUNTER_API_TOKEN` environment variable takes precedence over
 the file. Reports never contain the token, and API errors omit response bodies.
-
-For the public footer count, add the same key as a **repository Actions secret**:
-
-1. Open the repository's [Actions secrets settings](https://github.com/Toricane/Toricane.github.io/settings/secrets/actions).
-2. Choose **New repository secret**.
-3. Name it **`GOATCOUNTER_API_TOKEN`** and paste the token as its value.
-4. Run **Deploy portfolio** from the Actions tab, or push a site change.
-
-The build passes the secret only to the Quartz build step. The public footer
-contains only a number and its month, such as `135 page visits in Oct 2026`.
-Paths, events, referrers, and credentials are not emitted with that aggregate.
-No public analytics JSON endpoint is added. With no key or a failed refresh, the
-footer simply omits the count. Local site builds can also use `.env.pulse`.
-
-The existing Pages workflow now rebuilds on the second day of each month at
-09:17 UTC, in addition to pushes and manual runs. `v5` is the repository's
-default branch, so GitHub can run this schedule. This refreshes the public count;
-it never generates or uploads the detailed pulse. Schedule times are best effort.
 
 ## Run it
 
@@ -125,9 +102,8 @@ not place the token in the task definition. The installer prints how to remove
 the task. It is not installed by `npm install`, site builds, or this report CLI.
 
 Detailed reports should not be uploaded to this public repository's Actions
-artifacts or job summaries if you want to keep them private. The public footer
-count is a separate, deliberately limited aggregate generated at build time;
-it does not publish this report or expose the token.
+artifacts or job summaries if you want to keep them private. Site builds do not
+fetch GoatCounter statistics or emit public visit counts.
 
 ## API references
 

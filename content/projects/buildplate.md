@@ -1,10 +1,12 @@
 ---
 title: "Buildplate"
-description: "Portfolio platform for hardware engineering recruitment, with project editing, media uploads, and a searchable talent directory."
+description: "Hardware engineering portfolio platform with project editing, uploads, and recruiter talent search."
 date: "2026-06-01"
 modified: "2026-08-01"
 from: "Buildplate"
 significance: spotlight
+role: "Co-founder and full-stack developer; built auth, project editing, uploads, onboarding, and talent search"
+outcome: "Launched platform with 83 profiles and 66 published portfolios during my role"
 tags:
   - Next.js
   - TypeScript
@@ -18,15 +20,15 @@ Hardware projects need more than a resume line to show how something was designe
 
 ## Role and constraints
 
-I co-founded Buildplate and worked as a full-stack developer from June through August 2026.
+I co-founded Buildplate and worked as a full-stack developer from June through August 2026, building the core web app.
 
 ## Process
 
-I implemented authentication, project editing, uploads, and the talent directory. I redesigned onboarding with searchable school and program fields and resumable setup: users could save after entering a name and profile URL, while publishing still required a complete profile.
+I built authentication, project editing, uploads, and the talent directory. I also redesigned onboarding with searchable school and program fields and resumable setup, letting users save after entering a name and profile URL while still requiring a complete profile to publish.
 
 ## Result
 
-Built and launched the platform, supporting 83 profiles and 66 published portfolios during my role.
+Launched the platform; users created 83 profiles and published 66 portfolios during my role.
 
 ## Reflection
 

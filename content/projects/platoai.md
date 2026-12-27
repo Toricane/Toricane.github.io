@@ -15,7 +15,7 @@ PlatoAI makes a music survey explorable through a conversation between Socrates 
 
 ## Process
 
-I built the Flask application around semantic retrieval and conversational context, with clickable citations that expose supporting survey responses. Embeddings are prepared from the source CSV for retrieval.
+I built the Flask application around semantic retrieval and conversational context, with clickable citations linking to the supporting survey responses. Embeddings are prepared from the source CSV for retrieval.
 
 ## Result
 

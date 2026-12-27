@@ -62,16 +62,11 @@ independent list of homepage projects or facts in a config file.
   using the verified fallback if necessary. Home HTML and its Markdown preview
   include the latest post only when it is within four calendar months of build
   time. Do not manually hide or restore the section for each new post. A rebuild
-  is needed to discover a post or age a preview out; this static site does not
-  change at midnight without a build. Keep the Substack contact link available.
-- **Public visit count:** the footer uses the last completed month's aggregate
-  page visits, fetched at build time with `GOATCOUNTER_API_TOKEN`. It excludes
-  click events and shows its month; no key or failed refresh omits the count.
-  Project and award entry metadata uses that same fetch for per-entry counts,
-  combining known aliases and URL variants. Modals reuse the entry HTML.
-  Projects and Awards archive headings show visits to the archive page itself.
-  The Pages workflow refreshes monthly. Detailed pulse reports stay local under
-  `private/portfolio-pulse/`; do not copy them into home content or public assets.
+  is needed to discover a post or age a preview out. The Pages workflow rebuilds
+  monthly, as well as on pushes and manual runs. Keep the Substack contact link available.
+- **Private analytics:** detailed pulse reports stay local under
+  `private/portfolio-pulse/`; do not copy them into home content or public
+  assets. Public visit counts are not rendered on the site.
 - **Agent exports:** `/index.md`, collection Markdown, `/search-index.json`, and
   `/llms.txt` are generated. Never edit these output files under `public/`.
 
@@ -93,7 +88,7 @@ Search both files for the affected project slug, organization, metric, or claim.
   same purpose. Prefer replacement over growth. Preserve the mix of technical
   work, how it was built, collaboration, curiosity, and a clear way to get in
   touch. Spotlight selection alone does not require a new narrative chapter.
-- **Biography or role changes:** review the introduction, four concrete facts,
+- **Biography or role changes:** review the introduction, About paragraphs,
   community role dates, and education/path copy. Confirm the actual status and
   dates from user-provided or verified sources. Do not advance a study year,
   extend an ended role, or invent a current position from the calendar alone.
@@ -139,8 +134,35 @@ Normal content edits require Markdown only:
 - **Cards and generated summaries:** edit the project's frontmatter, Gallery,
   `## Role and constraints`, or `## Result` in `content/projects/`.
 
-A chapter follows this pattern; repeat the illustrated group for each column.
-Keep the action after the final group:
+For a photo essay like cell-safe or JARVIS, put each image in a separate
+paragraph before the first `###`. The first image leads. Two more images can
+sit side by side below it. Keep the text groups together and place the action
+after the last group.
+
+```markdown
+## Chapter title
+
+A short introduction to the engineering problem.
+
+![The project in use.](/assets/tab-panels/lead.webp)
+
+![A detail of the prototype.](/assets/tab-panels/detail.webp)
+
+![The team at the demo.](/assets/tab-panels/team.webp)
+
+### How I built it
+
+Describe a particular decision or constraint.
+
+### How it performed
+
+Explain the outcome and any limits.
+
+[Read the project](/projects/existing-project)
+```
+
+For illustrated columns, keep the images inside the groups. Repeat the
+following `###` group for each column and keep the action after the last one.
 
 ```markdown
 ## Chapter title
@@ -166,30 +188,33 @@ build and a restart of the preview process to load the new bundle.
 
 ## Preserve the source structure
 
-Before the first `##`, keep the intro paragraph, a list of concise concrete
-profile facts, and the Email/GitHub/LinkedIn links. Projects/Awards navigation and
-counts are rendered by the component, not authored into this Markdown.
+Before the first `##`, keep one short sentence for the hero, the About
+paragraphs with linked profile facts, and the Email/GitHub/LinkedIn line.
+The pixel lettering already supplies the name. The contact line is
+identified by its email link and rendered in the hero. The component renders
+the Projects/Awards navigation and counts.
 
 Each `##` starts a narrative chapter. Text before its first `###` becomes the
-intro; each `###` starts a group. For illustrated groups, use the current pattern:
+intro. Image-only paragraphs there select the photo essay layout. Each `###`
+starts a group. For illustrated groups, use the current pattern:
 a heading, one image-only paragraph, then a body paragraph. Desktop shares those
-three rows across the columns and bottom-aligns headings above the images;
-mobile follows natural reading order. Consolidate extra detail into the entry
+three rows across the columns and bottom-aligns headings above the images.
+Image alt descriptions also appear as captions in the chapter. Mobile follows
+natural reading order. Consolidate extra detail into the entry
 rather than adding unmatched paragraphs inside one column. A standalone internal
 project/archive link at the end of the final group becomes a section-wide CTA.
 
 The following generated IDs have special rendering or styling. Renaming these
 headings requires checking `HomeChapter` in `components/Portfolio.tsx` and
-`styles/portfolio.scss`; changing the visible words alone can remove the layout:
+`styles/portfolio.scss` and `styles/_home.scss`.
 
-- `building-with-people`: photo beside stacked text groups.
+- `a-few-things-i-couldnt-leave-alone`: cropped preview for Scoped.
 - `a-few-milestones-along-the-way`: award links resolve into milestone cards.
 - `lets-build-something-useful`: first paragraph is the invitation, second
   paragraph supplies action links, later paragraphs contain other profiles.
 - `more-selected-work`: inserts the remaining selected projects, as described above.
 
-Other chapter IDs may have a scoped background tint. Check those selectors when
-renaming a heading. Keep the home body colour equal to the introduction
+Keep the home body colour equal to the introduction
 (`--portfolio-frost`), preserve the shared column rows, and keep primary links
 large enough to recognize and tap. Do not restore numbered orange uppercase
 section labels, scroll-driven reveals, or fixed viewport-height chapters.

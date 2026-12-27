@@ -1,6 +1,6 @@
 ---
 title: "TimeCraft (1st Place)"
-description: Calendar + AI chatbot for intelligent time management integrating Google Calendar.
+description: "Conversational Google Calendar scheduler built solo in six hours with Flask and Groq JSON actions."
 when: "2024/11"
 from: Hack For Youth
 significance: featured

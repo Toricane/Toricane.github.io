@@ -2,16 +2,30 @@ export type CollectionState = {
   view: "gallery" | "timeline"
   sort: "significance" | "date"
   query: string
-  highlights: boolean
+  highlights: "all" | "highlights" | "spotlight" | "featured"
+  tags: string[]
 }
 
 export function readCollectionState(params: URLSearchParams): CollectionState {
+  const highlights = params.get("highlights")
   return {
     view: params.get("view") === "timeline" ? "timeline" : "gallery",
     sort: params.get("sort") === "date" ? "date" : "significance",
-    // Make legacy tag links visible and editable in the remaining search field.
-    query: [params.get("q"), ...new Set(params.getAll("tag"))].filter(Boolean).join(" "),
-    highlights: params.get("highlights") === "1",
+    query: params.get("q") ?? "",
+    highlights:
+      highlights === "spotlight" || highlights === "featured"
+        ? highlights
+        : highlights === "1"
+          ? "highlights"
+          : "all",
+    tags: [
+      ...new Set(
+        params
+          .getAll("tag")
+          .map((tag) => tag.trim().toLowerCase().replace(/\s+/g, "-"))
+          .filter(Boolean),
+      ),
+    ],
   }
 }
 
@@ -22,7 +36,10 @@ export function collectionUrl(href: string, state: CollectionState): string {
   if (state.view === "timeline") url.searchParams.set("view", "timeline")
   if (state.sort === "date") url.searchParams.set("sort", "date")
   if (state.query.trim()) url.searchParams.set("q", state.query)
-  if (state.highlights) url.searchParams.set("highlights", "1")
+  if (state.highlights !== "all") {
+    url.searchParams.set("highlights", state.highlights === "highlights" ? "1" : state.highlights)
+  }
+  for (const tag of state.tags) url.searchParams.append("tag", tag)
   return `${url.pathname}${url.search}${url.hash}`
 }
 

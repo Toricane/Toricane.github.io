@@ -13,7 +13,7 @@ aliases:
 
 ## Overview
 
-Gini Choi and I built a focused companion concept for people attending a large conference together. It helps a group see overlapping session interests and plan a shared day.
+Gini Choi and I built a group-planning prototype for people attending a large conference together. It helps a group see overlapping session interests and plan a shared day.
 
 ## Role and constraints
 
@@ -27,7 +27,7 @@ The React, Vite, and TypeScript app uses 515 scraped Web Summit sessions. Its re
 
 Before the hackathon, I built a separate Web Summit Vancouver schedule explorer on May 11–14, 2026. A resumable Playwright scraper collected the official schedule, session descriptions, and speakers into JSON. A vanilla HTML, CSS, and JavaScript interface displayed overlapping sessions in venue lanes, with search and personal schedules that could be saved locally, exported, and imported.
 
-The schedule explorer provided the related data-collection and individual-planning work behind this conference-planning project. It was developed separately from the three-hour hackathon prototype.
+That earlier tool supplied the scraped schedule data behind Pack Coordinator, though it was built separately from the three-hour hackathon prototype.
 
 ## Result
 

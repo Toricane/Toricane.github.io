@@ -1,6 +1,6 @@
 ---
 title: CalendAI
-description: "Chrome extension integrating Gemini with Google Calendar to plan weeks & schedule events via natural language; demoed at Vancouver AI Community Meetup."
+description: "Chrome extension using Gemini to create, update, and plan Google Calendar events through conversation."
 date: 2024-06-01
 modified: 2024-07-10
 from: buildspace
@@ -13,7 +13,7 @@ tags:
 
 ## Overview
 
-CalendAI grew from wanting to spend less effort manually arranging a time-blocked week. I built it during buildspace Season 5 as a conversational interface to Google Calendar.
+I built CalendAI during buildspace Season 5 as a conversational interface to Google Calendar so I would not have to manually arrange a time-blocked week.
 
 ## Role and constraints
 

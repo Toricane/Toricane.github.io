@@ -1,6 +1,6 @@
 ---
 title: "Itémon (2nd Place)"
-description: Interactive AI game resembling Pokémon with real‑world items; placed 2nd among 100+ participants.
+description: "Turns photos of everyday objects into collectible, battle-ready characters using Flask and Gemini."
 when: "2025/03"
 from: Scrapyard Vancouver
 significance: featured

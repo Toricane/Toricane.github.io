@@ -11,7 +11,7 @@ tags:
 
 ## Overview
 
-Eric Chen and I built Pet Maker for the Fetching Reality challenge. The experience combines generated characters with a backyard environment reconstructed from a photograph.
+Eric Chen and I built Pet Maker for the Fetching Reality challenge. It puts a generated 3D pet into a backyard reconstructed from a photograph.
 
 ## Process
 

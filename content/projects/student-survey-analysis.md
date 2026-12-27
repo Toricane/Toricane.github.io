@@ -13,7 +13,7 @@ tags:
 
 ## Overview
 
-The site groups feedback about belonging, staff support, advisory activities, reporting incidents, and school events into question-specific explorations.
+The site groups feedback about belonging, staff support, advisory activities, reporting incidents, and school events into separate maps by question.
 
 ## Role and constraints
 

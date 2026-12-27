@@ -1,6 +1,6 @@
 ---
 title: "Peter Pan: Longevity for Everyone"
-description: Researched mitochondrial theory of aging; built MVP system to help stabilize blood glucose for accessible lifespan improvement; pitched to 3 VCs.
+description: "Gemini prototypes for glucose-context suggestions and fridge-photo meal ideas, pitched to three VCs."
 date: 2024-04-01
 modified: 2024-10-01
 from: Team Research

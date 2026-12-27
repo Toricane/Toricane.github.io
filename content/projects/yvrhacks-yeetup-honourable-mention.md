@@ -1,6 +1,6 @@
 ---
 title: "yeetup (Honourable Mention)"
-description: "AI‑first natural language interface to discover youth events & meetups (Groq)."
+description: "Solo Flask and Groq prototype for discovering student events through text or voice queries."
 when: "2024/09"
 from: yvrHacks
 significance: standard

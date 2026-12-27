@@ -1,10 +1,12 @@
 ---
 title: ForgeX Trading
-description: Forex and futures backtesting platform with historical-market replay, simulated trades, and incremental market-data ingestion.
+description: "Forex and futures backtesting platform with historical chart replay, simulated orders, and QuestDB data."
 date: 2026-05-26
 modified: 2026-08-06
 from: ForgeX Trading
 significance: spotlight
+role: "Founding full-stack engineer; built the core app, chart replay, QuestDB candle ingestion, and handoff"
+outcome: "Launched initial platform; 150+ users reported by October 2026 after handoff and continued development"
 tags:
   - Python
   - FastAPI
@@ -15,7 +17,7 @@ tags:
 
 ## Overview
 
-ForgeX Trading lets traders practice strategies against historical market data, replaying charts and placing simulated orders before risking real money. I helped build the initial platform with Advay, turning the product vision into a working trading terminal and the data infrastructure behind it.
+ForgeX Trading lets traders test strategies against historical market data by replaying charts and placing simulated orders before risking real money. I built the initial trading terminal and market-data backend with Advay.
 
 ## Role and constraints
 
@@ -23,13 +25,13 @@ As Founding Full-Stack Engineer, I did most of the initial coding and made the t
 
 ## Process
 
-I built the initial application, core buy/sell functionality, and chart-history and replay behavior using Python, FastAPI, and React. Replay improvements included stable chart viewports, weekend context, chart synchronization, and journal refresh behavior.
+I built the initial application, core buy/sell functionality, and chart replay using Python, FastAPI, and React, adding stable chart viewports, weekend context, chart synchronization, and journal refreshes.
 
 For historical market data, I implemented QuestDB time-series storage, batched candle ingestion, and incremental synchronization. Gap-filling and recency updates extended the available history without repeatedly loading existing data. I also added database backup, restore, and candle-merging tooling, integrated multiple AI providers, and documented deployment.
 
 ## Result
 
-The platform I helped establish served more than 150 users as reported in October 2026, following continued development after my initial work and handoff.
+The platform served more than 150 users as reported in October 2026, following continued development after my initial build and handoff.
 
 ## Reflection
 

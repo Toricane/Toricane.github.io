@@ -15,7 +15,7 @@ Round 3 extended the survey-map approach with conversations between cluster pers
 
 ## Process
 
-OpenAI embeddings, silhouette-selected K-Means, and 3D t-SNE organize responses across 16 open-ended fields. Generated roundtable scripts connect cluster themes, while distinct synthesized voices, per-line audio, and transcript playback add an accessible narrative layer.
+OpenAI embeddings, silhouette-selected K-Means, and 3D t-SNE organize responses across 16 open-ended fields. Generated roundtable scripts connect cluster themes, paired with distinct synthesized voices, per-line audio, and transcript playback.
 
 ## Result
 

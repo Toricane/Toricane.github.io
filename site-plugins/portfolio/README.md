@@ -47,7 +47,8 @@ offscreen or in hidden tabs. Reduced motion slows playback and limits it to
 
 The footer and no-script homepage use 720 × 155 pixel illustrations
 in `content/assets/harbour-{day,night}.png`. Home layout and scene styles are
-in `src/styles/_harbour.scss`.
+in `src/styles/_harbour.scss`. The biography, selected work, photo essays and
+other chapters use `src/styles/_home.scss` with the base rules in `portfolio.scss`.
 
 Collection search accepts partial words. Each whitespace-separated term must
 match, with ordered letters allowed within a word (for example, "jrvs" for
@@ -59,8 +60,9 @@ published **Role and constraints** and **Result** paragraphs into file metadata 
 build time. A compact six-card overview leads directly into the authored chapters.
 Standalone project actions in those chapters identify which projects already
 have a full story; inline mentions and archive links do not. The authored
-`## More selected work` heading places a two-column text-only list of the remaining
-selected projects after the main illustrated chapters, stacking on mobile.
+`## More selected work` heading places the remaining selected projects after the
+main photo essays. Each row aligns project, contribution and result on desktop
+and stacks them on mobile.
 These summaries show contribution, result, date and affiliation, falling back to
 the description when a contribution is missing. Absent results and an empty
 additional-work section are omitted. No exclusion list of project slugs is needed.
@@ -73,7 +75,15 @@ never used as home copy. The body headings are the source of these summaries;
 the optional `role` and `outcome` frontmatter fields do not populate them.
 
 The rest of the narrative lives in `content/index.md`. Each `##` heading becomes
-a chapter; `###` subsections become responsive groups. The Markdown export inserts
+a chapter and `###` subsections become responsive groups. The first paragraph
+supplies the hero sentence. The other introductory paragraphs form the biography,
+except for the contact line identified by its email link.
+
+An image-only paragraph before the first `###` in a regular chapter creates a
+photo essay. The first photo leads and an optional pair of supporting images
+shares the row below it. On desktop, the photos sit beside the text. On mobile,
+the photos follow the introduction. Images placed inside the `###` groups stay
+with their headings in the illustrated columns. The Markdown export inserts
 selected projects after the introduction and inserts the additional summaries at
 the same authored heading, using the same coverage rule. Private LinkedIn exports and the resume source are
 not read by the build. Home images use `small/` and `preview/` sources; the first
@@ -94,14 +104,15 @@ chapters and additional summaries use the full section width below the rail.
 
 The home photo stack advances every six seconds while visible. The front print moves behind the other photos. Only the front print is interactive. Swipe or use the arrow keys to navigate. Hover and focus
 within the photo strip, hidden tabs, and overlays suspend it. Pause stops it
-until Play is chosen. Each themed print fits the original photo proportions.
+until Play is chosen. The lead image uses a 3:2 area with a separate caption.
+The portrait award photo fits inside that area without cropping.
 Reduced motion uses instant transitions. Navigation
 cleanup disconnects its observer and removes timers and listeners.
 Previous, pause/play, and next controls sit below the photo. The arrows wrap at
 either end of the home reel. The entry galleries retain their multi-image layout.
 Linked photos show a View story cue and open the corresponding project or award.
-Chapter image-only paragraphs become accessible expansion controls with a small
-corner-expand icon and a descriptive accessible label. The original
+Chapter image-only paragraphs become captioned figures with a keyboard-accessible
+expand control. The original
 image loads only on expansion; the small preview stays in the page. Scoped uses
 a CSS-only crop to emphasize the interface at phone width. Spelling Garden shows
 its full screenshot. Both originals remain available in the lightbox.
@@ -110,8 +121,9 @@ Hackathon experiments and smaller tools are curated in the source Markdown. The
 milestones chapter resolves its authored award links to collection records, using
 each award's first Gallery image automatically. Photographed awards share a row;
 awards awaiting photos use compact text rows below, joining the photo row on the
-next build when a Gallery image is added. Chapters are numbered in reading order and share a sticky guide with direct chapter links. The four profile facts link to concrete
-work and documented outcomes. Heading anchor icons are removed only from the home
+next build when a Gallery image is added. The sticky guide links straight to each
+chapter. The About introduction and profile facts sit beside the photo stack on
+desktop. Heading anchor icons are removed only from the home
 rendering. Contact uses a regular section heading beside a compact group of email,
 Resume, GitHub, and LinkedIn buttons.
 
@@ -179,15 +191,17 @@ emit Quartz-compatible `themechange` events and suppress color transitions durin
 the swap. The small critical background style in `quartz/components/Head.tsx`
 uses the configured theme backgrounds to prevent a mismatched first paint.
 
-Gallery cards pair text with a lead image and up to three supporting thumbnails.
-The layout switches from two columns to one below 980px. Below 560px media moves
-above the text. Search and the Highlights / Show all button apply to both views.
-Gallery sorting remains independent of the highlights filter.
+Gallery cards stack a single lead artifact above the copy (16:9 on projects and
+tag collections, 3:2 on awards) to avoid cropping screenshots and certificates.
+The grid steps from three columns on wide desktops to two below 1040px and one
+below 660px. Search, highlights and topics apply to both views. Gallery offers
+its own sort control.
 
 The Projects, Awards and Tags illustrations are committed PNGs. Run
 `node scripts/draw-rooms.mjs` from the repository root to regenerate them.
 `src/styles/_rooms.scss` positions the animated details relative to the 320 × 104
-drawings. The same script builds the transparent chapter sprite strip. The heading IDs in the stylesheet map the seven illustrations to their stories. The illustrations and `src/bitmap.ts` lettering are also used in
+drawings. The same script builds the transparent chapter sprite strip.
+The room illustrations and `src/bitmap.ts` lettering are also used in
 `ogImage.tsx` for build-time social cards. When an entry has a gallery, its first
 image supplies the framed photo. Quartz's virtual tag pages use the emitted tag
 preview URLs via the head override in `quartz.ts`.
@@ -308,16 +322,18 @@ external file fallback. These delivery changes live in Quartz's resource emitter
 and `pageResources`, since the portfolio component does not own the document head.
 
 Projects, Awards, and tag galleries eagerly load only the lead image of the first
-four cards (fewer when those cards have no images). Other card images, including
-collage side tiles and the homepage's project previews, are lazy-loaded. Collection cards use the 800px `small/`
-variant. Entry social images are generated directly from the originals.
-Timeline thumbnails use `preview/`. Homepage project previews retain
-responsive sources with breakpoint-based fallbacks.
+four cards (fewer when those cards have no images). Other card images and the
+homepage's project previews are lazy-loaded. Collection cards use responsive
+`preview/` (256px) and `small/` (800px) sources. Entry social images are
+generated directly from the originals. Timeline thumbnails use `preview/`.
+Homepage project previews retain responsive sources with breakpoint-based
+fallbacks.
 
-Collection gallery links use `content-visibility: auto` with a reserved 240px
-intrinsic height, matching their card slot, so offscreen descendants can skip
-layout and painting without collapsing the gallery. Keep this reservation aligned
-with card sizing changes. Card tags use opaque surfaces without `backdrop-filter`:
+Collection gallery links use `content-visibility: auto` with reserved intrinsic
+block sizes matching card geometry: 240px for text-only cards, 430px for
+project/tag cards with media, 460px for 3:2 award cards with media, and 390px on
+narrow phones (`<= 659px`). Offscreen descendants can skip layout and painting
+without collapsing the gallery. Card tags use opaque surfaces without `backdrop-filter`:
 one blur per tag creates more than 100 unnecessary effects on the projects page
 and can make scrolling expensive even after image loading is optimized.
 
@@ -338,8 +354,13 @@ changes apply immediately. Hover/focus updates affect only the old and new activ
 projects, with the element index refreshed after graph rebuilding. Navigation
 cleanup removes listeners and pending search timers.
 
-Legacy `tag` parameters become editable search terms. Collection URLs preserve `q`, `highlights=1`, `sort=date`, and
-`view=timeline`; default values are omitted. Discrete changes create browser
+The Filters disclosure offers separate Spotlight and Featured choices, and a topic
+picker. Choosing both highlights shows either level. Multiple topics must all
+match the entry’s tags. Active chips remove individual filters and Clear filters
+also resets search. Collection URLs preserve `q`, repeatable `tag`,
+`highlights=1` (both), `highlights=spotlight`, `highlights=featured`, `sort=date`,
+and `view=timeline`. Unknown older topic parameters become editable search terms.
+Default values are omitted. Discrete changes create browser
 history entries, while continued typing updates the current search entry.
 Reload and browser Back/Forward restore the controls and matching cards.
 
@@ -349,6 +370,12 @@ current modal URL; related-entry links retain their own Back control. Arrow
 shortcuts ignore text fields, selections, photo reels, and expanded images.
 The toolbar sits inside the dialog, Tab stays within it, and closing restores
 focus to the original card.
+
+Project entry summaries (including modals) display `role` and `outcome` when set.
+From `## Links`, they promote up to three distinct actions. The project site comes
+first, followed by demos, reports, source repositories, and project submissions.
+Other links remain in the body.
+This rendering uses a per-page HTML clone and preserves the authored Markdown export.
 
 ## Verification
 
@@ -381,8 +408,7 @@ The home preview appears only if the newest verified publication is within four
 calendar months of build time (with month-end clamping). A stale post and its
 remote thumbnail are absent from the home HTML. A fresh cached post survives a
 failed refresh. The footer/contact area always links to Substack. New posts are
-picked up by the next build. No browser RSS request, XML parsing, or newsletter
-localStorage cache is needed.
+picked up by the next build, including the scheduled monthly Pages rebuild.
 
 Run `node --import tsx --test site-plugins/portfolio/src/newsletter.test.ts`
 from the root to check freshness boundaries, feed parsing, shared requests,
@@ -392,15 +418,8 @@ cache preservation, malformed responses, and offline builds.
 
 For the local monthly analytics report, API key setup, and optional Windows
 schedule, see [Portfolio pulse](../../scripts/PORTFOLIO-PULSE.md). Reports stay
-outside the published site. `createPublicVisitsPlugin()` fetches only the last
-complete month's page-visit counts once at build time. Home metadata supplies
-the footer total; individual project/award metadata supplies each entry's count,
-also used by modals. Aliases, `.html`, and trailing-slash variants are combined.
-Projects and Awards listing headings also show their own page visits, rather
-than the sum of their entries' visits, merging slash and named-index forms.
-It excludes event paths, omits missing/failed data, and publishes only each count
-and month rather than the full fetched map. The existing Pages workflow refreshes it
-monthly using the `GOATCOUNTER_API_TOKEN` Actions secret.
+outside the published site, and public visit counts are not rendered in the
+portfolio UI or fetched during site builds.
 
 The portfolio client owns analytics; `configuration.analytics` stays `null` to
 avoid Quartz installing a second tracker. The endpoint is configured in
