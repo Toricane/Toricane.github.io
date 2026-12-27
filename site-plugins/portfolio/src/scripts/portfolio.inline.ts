@@ -1498,6 +1498,7 @@ function closeLightbox() {
   const rect = source?.getBoundingClientRect()
   const animation =
     image &&
+    !root.hasAttribute("data-zoomed") &&
     rect &&
     rect.bottom > 0 &&
     rect.top < innerHeight &&
@@ -1538,6 +1539,9 @@ function openLightbox(src: string, caption = "", trigger?: HTMLElement) {
   const rect = source?.getBoundingClientRect()
 
   lightboxReturnFocus = trigger ?? null
+  root.removeAttribute("data-zoomed")
+  const zoom = root.querySelector<HTMLButtonElement>(".portfolio-lightbox__zoom")
+  if (zoom) zoom.textContent = "Zoom in"
   image.src = imageVariant(src, "full")
   image.alt = caption
   if (captionNode) {
@@ -1560,6 +1564,20 @@ function wireLightbox() {
   const root = lightboxRoot()
   if (!root || root.dataset.wired === "true") return
   root.dataset.wired = "true"
+
+  const zoom = root.querySelector<HTMLButtonElement>(".portfolio-lightbox__zoom")
+  const viewport = root.querySelector<HTMLElement>(".portfolio-lightbox__viewport")
+  if (zoom && viewport) {
+    zoom.onclick = () => {
+      const enlarge = root.toggleAttribute("data-zoomed")
+      zoom.textContent = enlarge ? "Fit to screen" : "Zoom in"
+      viewport.scrollTo(0, 0)
+      if (enlarge) {
+        viewport.tabIndex = -1
+        viewport.focus({ preventScroll: true })
+      }
+    }
+  }
 
   const onDocumentClick = (event: MouseEvent) => {
     const target = event.target as HTMLElement | null

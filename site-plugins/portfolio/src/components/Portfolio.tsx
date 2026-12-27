@@ -2032,7 +2032,12 @@ function LightboxHost() {
         data-portfolio-lightbox-panel
         tabindex={-1}
       >
-        <img data-portfolio-lightbox-image alt="" />
+        <div class="portfolio-lightbox__viewport">
+          <img data-portfolio-lightbox-image alt="" />
+        </div>
+        <button type="button" class="portfolio-lightbox__zoom">
+          Zoom in
+        </button>
         <figcaption data-portfolio-lightbox-caption hidden />
       </figure>
     </div>

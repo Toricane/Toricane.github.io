@@ -3088,6 +3088,15 @@ body:has(.portfolio-collection) .center.full-width > .popover-hint,
 .portfolio-modal__content .portfolio-inline-image,
 .center.full-width > article .portfolio-inline-image {
   margin-top: var(--portfolio-space-3);
+
+  &[data-portfolio-lightbox]:has(img[src$="-flow.svg"]) {
+    max-width: var(--entry-wide, 100%);
+    cursor: zoom-in;
+
+    img {
+      max-height: none;
+    }
+  }
 }
 
 .portfolio-modal__content .portfolio-coverflow,
@@ -3332,6 +3341,62 @@ a.internal.portfolio-bookmark {
 
 .portfolio-lightbox__figure figcaption[hidden] {
   display: none !important;
+}
+
+.portfolio-lightbox__viewport {
+  display: contents;
+}
+
+.portfolio-lightbox__zoom {
+  display: none;
+}
+
+// Keep the diagram scrollable while the zoom control stays in view.
+.portfolio-lightbox:has(img[src$="-flow.svg"]) {
+  padding: 0;
+
+  .portfolio-lightbox__figure {
+    max-width: 96vw;
+    max-height: none;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding-top: 3.5rem;
+  }
+
+  .portfolio-lightbox__viewport {
+    display: block;
+    max-width: 96vw;
+    max-height: calc(100svh - 8rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  img {
+    max-height: calc(100svh - 8rem);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .portfolio-lightbox__zoom {
+    display: block;
+    min-height: 44px;
+    padding-inline: 1rem;
+    border-radius: var(--portfolio-radius);
+    border: 1px solid var(--portfolio-rule);
+    color: var(--portfolio-frost);
+    background: var(--portfolio-panel);
+    cursor: pointer;
+  }
+
+  &[data-zoomed] img {
+    // On phones, fit a process box (about 17% of the diagram) across the screen.
+    max-width: 520vw;
+    max-height: none;
+  }
+
+  figcaption {
+    display: none;
+  }
 }
 
 /* Light mode uses ink-like hues rather than dark mode's luminous labels. */

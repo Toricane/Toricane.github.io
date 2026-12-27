@@ -58,7 +58,7 @@ I fixed the search behavior, adapted how I used the microphone, and gathered fee
 
 ![A closer look at the JARVIS microcontroller prototype.](/assets/tab-panels/2nd_prototype_continued.webp)
 
-I worked on moving wake-word detection and speech-to-text onto a Seeed Studio XIAO ESP32S3 Sense using C++ and Edge Impulse. A $1,000 Ingenious+ grant helped fund continued development.
+With a $1,000 Ingenious+ grant, I built a smaller prototype. My wake-word model ran on the ESP32S3. When it heard “Jarvis,” the board sent five seconds of audio to my Python server. By December, I was getting text and audio back and still debugging speaker playback.
 
 [See prototype iterations and demo videos](/projects/jarvis-for-the-visually-impaired)
 
