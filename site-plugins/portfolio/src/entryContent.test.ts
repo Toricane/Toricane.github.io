@@ -1,7 +1,12 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import type { Element, Root } from "hast"
-import { extractProjectActions, hasLinksSection } from "./entryContent"
+import {
+  extractProjectActions,
+  extractYouTubeVideo,
+  hasLinksSection,
+  splitEmbeddedVideoAction,
+} from "./entryContent"
 
 function element(tagName: string, text: string, id?: string): Element {
   return { type: "element", tagName, properties: { id }, children: [{ type: "text", value: text }] }
@@ -125,4 +130,58 @@ test("promotes the semester timetable link without duplicating it", () => {
   }
   assert.deepEqual(extractProjectActions(tree), [timetable])
   assert.equal(hasLinksSection(tree), false)
+})
+
+test("removes an empty links heading even when trailing HTML comments remain", () => {
+  const demo = link("Watch demo", "https://youtu.be/tpppwLaiaT0")
+  const overview = element("h2", "Overview", "overview")
+  const tree: Root = {
+    type: "root",
+    children: [
+      overview,
+      element("h2", "Links", "links"),
+      { type: "text", value: "\n" },
+      {
+        type: "element",
+        tagName: "ul",
+        properties: {},
+        children: [item(demo), { type: "text", value: "\n" }],
+      },
+      { type: "text", value: "\n" },
+      { type: "comment", value: " Sources: linkedin_export/projects.md " },
+    ],
+  }
+  const promoted = extractProjectActions(tree)
+  assert.deepEqual(promoted, [demo])
+  assert.deepEqual(tree.children, [overview])
+  assert.equal(hasLinksSection(tree), false)
+})
+
+test("extracts embeddable YouTube demos and valedictorian speech without leaving duplicate actions", () => {
+  const website = link("Website", "https://project.example.org/")
+  const demo = link("Watch demo", "https://youtu.be/tpppwLaiaT0")
+  const github = link("GitHub", "https://github.com/example/sample")
+  const speech = link("Valedictorian speech", "https://youtu.be/u0_sOrrn7fo")
+  const badId = link("Demo video", "https://youtu.be/short")
+  const other = link("Demo video", "https://vimeo.com/123456789")
+
+  assert.deepEqual(extractYouTubeVideo(demo), {
+    id: "tpppwLaiaT0",
+    href: "https://youtu.be/tpppwLaiaT0",
+    label: "Watch demo",
+    kind: "demo",
+  })
+  assert.deepEqual(extractYouTubeVideo(speech), {
+    id: "u0_sOrrn7fo",
+    href: "https://youtu.be/u0_sOrrn7fo",
+    label: "Valedictorian speech",
+    kind: "speech",
+  })
+  assert.equal(extractYouTubeVideo(badId), null)
+  assert.equal(extractYouTubeVideo(other), null)
+  assert.equal(extractYouTubeVideo(website), null)
+
+  const split = splitEmbeddedVideoAction([website, demo, github])
+  assert.equal(split.video?.id, "tpppwLaiaT0")
+  assert.deepEqual(split.actions, [website, github])
 })

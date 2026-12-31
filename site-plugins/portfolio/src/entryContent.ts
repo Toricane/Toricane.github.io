@@ -1,8 +1,68 @@
 import type { Element, Root, RootContent } from "hast"
 import { homeText } from "./homeContent"
 
+export type EmbeddedVideo = {
+  id: string
+  href: string
+  label: string
+  kind: "demo" | "speech"
+}
+
 function isSection(node: RootContent): boolean {
   return node.type === "element" && /^h[12]$/.test(node.tagName)
+}
+
+function hasVisibleReference(node: RootContent): boolean {
+  if (node.type === "text") return node.value.trim().length > 0
+  if (node.type === "element") {
+    if (node.tagName === "ul" || node.tagName === "ol") {
+      return node.children.some((child) => child.type === "element" && child.tagName === "li")
+    }
+    return homeText(node).trim().length > 0
+  }
+  return false
+}
+
+export function extractYouTubeVideo(anchor: Element): EmbeddedVideo | null {
+  const href = String(anchor.properties?.href ?? "")
+  const label = homeText(anchor).split("|")[0].trim()
+  if (!href || !/demo|valedictorian speech/i.test(label)) return null
+
+  let url: URL
+  try {
+    url = new URL(href)
+  } catch {
+    return null
+  }
+  if (!/^(?:www\.)?youtube\.com$|^youtu\.be$/i.test(url.hostname)) return null
+  const id =
+    url.hostname.toLowerCase() === "youtu.be"
+      ? url.pathname.slice(1).split("/")[0]
+      : url.searchParams.get("v")
+  if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) return null
+
+  return {
+    id,
+    href,
+    label,
+    kind: /speech/i.test(label) ? "speech" : "demo",
+  }
+}
+
+export function splitEmbeddedVideoAction(actions: Element[]): {
+  video: EmbeddedVideo | null
+  actions: Element[]
+} {
+  for (let index = 0; index < actions.length; index++) {
+    const video = extractYouTubeVideo(actions[index])
+    if (video) {
+      return {
+        video,
+        actions: [...actions.slice(0, index), ...actions.slice(index + 1)],
+      }
+    }
+  }
+  return { video: null, actions }
 }
 
 // Prefer a usable artifact, then evidence of what was built. Event links,
@@ -55,12 +115,10 @@ export function extractProjectActions(tree: Root, award = false): Element[] {
   if (!promoted.length) return []
   const removed = new Set(promoted.map(({ item }) => item))
   list.children = list.children.filter((node) => node.type !== "element" || !removed.has(node))
-  if (!list.children.some((node) => node.type !== "text" || node.value.trim())) {
+  if (!list.children.some((node) => node.type === "element" && node.tagName === "li")) {
     nodes.splice(nodes.indexOf(list), 1)
     end--
-    const hasReferences = nodes
-      .slice(start + 1, end)
-      .some((node) => node.type !== "text" || node.value.trim())
+    const hasReferences = nodes.slice(start + 1, end).some(hasVisibleReference)
     if (!hasReferences) nodes.splice(start, end - start)
   }
   return promoted.map(({ anchor }) => anchor)
@@ -76,14 +134,5 @@ export function hasLinksSection(tree: Root): boolean {
 
   let end = start + 1
   while (end < nodes.length && !isSection(nodes[end])) end++
-  return nodes.slice(start + 1, end).some((node) => {
-    if (node.type === "text") return node.value.trim().length > 0
-    if (node.type === "element") {
-      if (node.tagName === "ul" || node.tagName === "ol") {
-        return node.children.some((child) => child.type === "element" && child.tagName === "li")
-      }
-      return homeText(node).trim().length > 0
-    }
-    return false
-  })
+  return nodes.slice(start + 1, end).some(hasVisibleReference)
 }

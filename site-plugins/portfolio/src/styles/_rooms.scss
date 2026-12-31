@@ -1349,8 +1349,11 @@
 .portfolio-modal .portfolio-modal__stage {
   position: relative;
   z-index: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
   width: min(920px, 100%);
-  max-height: min(900px, calc(100svh - 40px));
+  max-height: min(900px, 100%);
   display: flex;
   flex-direction: column;
 }
@@ -1578,11 +1581,12 @@
   .portfolio-modal {
     padding: var(--portfolio-space-4);
     align-items: center;
+    align-items: safe center;
   }
 
   .portfolio-modal .portfolio-modal__stage {
     width: min(760px, 100%);
-    max-height: calc(100svh - (2 * var(--portfolio-space-4)));
+    max-height: 100%;
     overflow: hidden;
     background: var(--portfolio-modal-surface);
     border: 1px solid var(--portfolio-rule);
@@ -1674,12 +1678,13 @@
   .portfolio-modal {
     padding: 0;
     align-items: stretch;
+    justify-items: stretch;
   }
 
   .portfolio-modal .portfolio-modal__stage {
     width: 100%;
-    height: 100svh;
-    max-height: 100svh;
+    height: 100%;
+    max-height: 100%;
     border-radius: 0;
     border-inline: 0;
     border-bottom: 0;

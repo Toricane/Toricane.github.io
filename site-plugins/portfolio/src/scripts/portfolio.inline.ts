@@ -64,7 +64,16 @@ let modalVersion = 0
 let modalReturnFocus: HTMLElement | null = null
 const contentCache = new Map<string, { html: string; title: string }>()
 let returnUrl = "/"
+let mountedUrl = "/"
 let suppressingSpa = false
+
+function currentLocationKey() {
+  return `${location.pathname}${location.search}${location.hash}`
+}
+
+function unloadDemoIframes(root: ParentNode = document) {
+  root.querySelectorAll(".portfolio-demo iframe").forEach((frame) => frame.remove())
+}
 
 function redirectLegacyHash() {
   if (location.pathname !== "/" && location.pathname !== "/index.html") return
@@ -641,31 +650,22 @@ function enhanceEntryLinks(root: ParentNode) {
   }
 }
 
-// The static link remains available without JavaScript.
+// The SSR cover reserves a 16:9 box and carries a <noscript> fallback link.
 function enhanceDemos(root: ParentNode) {
-  const summary = root.querySelector(".portfolio-entry-summary")
-  const cover = summary?.parentElement?.querySelector(".portfolio-entry-cover")
-  if (!summary || !cover || cover.classList.contains("portfolio-demo")) return
-  const link = [...summary.querySelectorAll<HTMLAnchorElement>(".portfolio-entry-actions a")].find(
-    (a) =>
-      /demo|valedictorian speech/i.test(a.textContent || "") && /^(www\.)?youtube\.com$|^youtu\.be$/.test(a.hostname),
-  )
-  if (!link) return
-  const url = new URL(link.href)
-  const id = url.hostname === "youtu.be" ? url.pathname.slice(1) : url.searchParams.get("v")
-  if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) return
-  const kind = /speech/i.test(link.textContent || "") ? "speech" : "demo"
-  const player = document.createElement("iframe")
-  player.loading = "lazy"
-  player.src = "https://www.youtube-nocookie.com/embed/" + id
-  player.title = (summary.querySelector("h1")?.textContent || "Video") + " " + kind
-  player.allowFullscreen = true
-  player.referrerPolicy = "strict-origin-when-cross-origin"
-  cover.classList.add("portfolio-demo")
-  cover.replaceChildren(player)
-  const actions = link.closest(".portfolio-entry-actions")
-  link.remove()
-  if (actions && !actions.querySelector("a")) actions.remove()
+  for (const cover of root.querySelectorAll<HTMLElement>(
+    ".portfolio-entry-cover.portfolio-demo[data-demo-id]",
+  )) {
+    if (cover.querySelector("iframe")) continue
+    const id = cover.dataset.demoId
+    if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) continue
+    const player = document.createElement("iframe")
+    player.loading = "lazy"
+    player.src = "https://www.youtube-nocookie.com/embed/" + id
+    player.title = cover.dataset.demoTitle || "Video demo"
+    player.allowFullscreen = true
+    player.referrerPolicy = "strict-origin-when-cross-origin"
+    cover.replaceChildren(player)
+  }
 }
 
 function enhanceEntryContent(root: ParentNode = document) {
@@ -1374,7 +1374,7 @@ function renderModal(direction?: -1 | 1) {
   const root = modalRoot()
   if (!root) return
 
-  root.querySelectorAll(".portfolio-demo iframe").forEach((frame) => frame.remove())
+  unloadDemoIframes(root)
   root.querySelector(".portfolio-modal__scroll--outgoing")?.remove()
   let body = root.querySelector<HTMLElement>("[data-portfolio-modal-body]")
   if (body) feedbackAnimations.get(body)?.cancel()
@@ -1384,6 +1384,10 @@ function renderModal(direction?: -1 | 1) {
   const current = modalStack[modalStack.length - 1]
 
   if (!current || !body) {
+    if (body) {
+      body.replaceChildren()
+      body.scrollTop = 0
+    }
     root.hidden = true
     renderModalMinimap(root)
     root.dataset.state = ""
@@ -1432,6 +1436,7 @@ function renderModal(direction?: -1 | 1) {
   root.hidden = false
   document.documentElement.classList.add("portfolio-modal-open")
   renderModalMinimap(root, current)
+  body.scrollTop = 0
   panel?.focus({ preventScroll: true })
   body.scrollTop = 0
   if (outgoing && direction) {
@@ -1460,7 +1465,7 @@ function syncModalUrl(href: string, replace = false) {
     if (icon.getAttribute("href") !== resolved) icon.href = resolved
   }
   suppressingSpa = true
-  const state = { portfolioModal: true, href, depth: modalStack.length }
+  const state = { portfolioModal: true, href, depth: modalStack.length, returnUrl }
   if (replace) history.replaceState(state, "", href)
   else history.pushState(state, "", href)
   // Release on next tick so Quartz's popstate from unrelated actions still works.
@@ -1492,14 +1497,14 @@ async function openEntry(
   // Full page already showing this entry: don't reopen as modal.
   if (
     !options.nested &&
-    normalizeEntryPath(location.pathname)?.href === entry.href &&
+    normalizeEntryPath(mountedUrl)?.href === entry.href &&
     !modalStack.length
   ) {
     return false
   }
 
   if (!modalStack.length) {
-    returnUrl = `${location.pathname}${location.search}${location.hash}`
+    returnUrl = mountedUrl
     modalReturnFocus =
       options.trigger ??
       (document.activeElement instanceof HTMLElement ? document.activeElement : null)
@@ -1526,6 +1531,13 @@ async function openEntry(
           )
 
   try {
+    if (!options.direction && !modalStack.length) {
+      const body = root.querySelector<HTMLElement>("[data-portfolio-modal-body]")
+      if (body) {
+        body.replaceChildren()
+        body.scrollTop = 0
+      }
+    }
     root.dataset.state = options.direction ? "switching" : "loading"
     root.hidden = false
     document.documentElement.classList.add("portfolio-modal-open")
@@ -1585,6 +1597,7 @@ function stepModal(step: number) {
 function closeModal() {
   const version = ++modalVersion
   const root = modalRoot()
+  if (root) unloadDemoIframes(root)
   const target =
     root?.querySelector<HTMLElement>("[data-portfolio-modal-stage]") ??
     root?.querySelector<HTMLElement>("[data-portfolio-modal-panel]")
@@ -1989,40 +2002,17 @@ function wireModal() {
     }
   }
 
-  const onPopState = (event: PopStateEvent) => {
-    if (suppressingSpa) return
-    const state = event.state as { portfolioModal?: boolean; href?: string; depth?: number } | null
-
-    if (state?.portfolioModal && state.href) {
-      // Browser moved between modal frames.
-      while (modalStack.length > (state.depth ?? 1)) modalStack.pop()
-      if (!modalStack.length || modalStack[modalStack.length - 1]?.href !== state.href) {
-        void openEntry(state.href, { nested: false, replace: true }).then(() => {
-          // openEntry pushes history; avoid doubling after popstate.
-        })
-      } else {
-        renderModal()
-      }
-      return
-    }
-
-    if (modalStack.length) {
-      modalStack.length = 0
-      renderModal()
-    }
-  }
-
   document.addEventListener("click", onDocumentClick, true)
   document.addEventListener("keydown", onKeyDown)
-  window.addEventListener("popstate", onPopState)
   const onResize = () => renderModalMinimap(root, modalStack.at(-1))
   window.addEventListener("resize", onResize)
 
   ;(window as CleanupWindow).addCleanup?.(() => {
     document.removeEventListener("click", onDocumentClick, true)
     document.removeEventListener("keydown", onKeyDown)
-    window.removeEventListener("popstate", onPopState)
     window.removeEventListener("resize", onResize)
+    unloadDemoIframes(root)
+    document.documentElement.classList.remove("portfolio-modal-open")
     modalVersion += 1
     modalReturnFocus = null
     root.dataset.wired = "false"
@@ -2216,12 +2206,17 @@ function closeSearchOverlay() {
   const layout = root?.querySelector<HTMLElement>(".search-layout")
   const results = root?.querySelector<HTMLElement>(".results-container")
   const preview = root?.querySelector<HTMLElement>(".preview-container")
+  const portfolioPreview = root?.querySelector<HTMLElement>("[data-portfolio-search-preview-pane]")
   container?.classList.remove("active")
   button?.setAttribute("aria-expanded", "false")
   layout?.classList.remove("display-results")
   if (input) input.value = ""
   results?.replaceChildren()
   preview?.replaceChildren()
+  if (portfolioPreview) {
+    unloadDemoIframes(portfolioPreview)
+    portfolioPreview.replaceChildren()
+  }
 }
 
 function currentSearchQuery(): string {
@@ -2541,6 +2536,25 @@ function wireSearchPortfolioPreview() {
   })
   layoutObserver.observe(search, { childList: true, subtree: true })
 
+  const searchContainer = search.querySelector<HTMLElement>(".search-container")
+  const containerObserver = searchContainer
+    ? new MutationObserver(() => {
+        if (!searchContainer.classList.contains("active")) {
+          const pane = search.querySelector<HTMLElement>("[data-portfolio-search-preview-pane]")
+          if (pane) {
+            unloadDemoIframes(pane)
+            pane.replaceChildren()
+          }
+          activeHref = ""
+          activeQuery = ""
+          loadingHref = ""
+        }
+      })
+    : null
+  if (searchContainer && containerObserver) {
+    containerObserver.observe(searchContainer, { attributes: true, attributeFilter: ["class"] })
+  }
+
   search.addEventListener("mouseover", onResultsInteract)
   search.addEventListener("focusin", onResultsInteract)
   search.querySelector(".search-bar")?.addEventListener("input", onSearchInput)
@@ -2551,12 +2565,17 @@ function wireSearchPortfolioPreview() {
     window.clearTimeout(syncTimer)
     layoutObserver.disconnect()
     resultsObserver?.disconnect()
+    containerObserver?.disconnect()
     search.removeEventListener("mouseover", onResultsInteract)
     search.removeEventListener("focusin", onResultsInteract)
     search.querySelector(".search-bar")?.removeEventListener("input", onSearchInput)
     search.querySelector(".results-container")?.removeAttribute("data-portfolio-preview-watch")
     search.querySelector(".search-layout")?.removeAttribute("data-portfolio-preview-owned")
-    search.querySelector("[data-portfolio-search-preview-pane]")?.remove()
+    const pane = search.querySelector<HTMLElement>("[data-portfolio-search-preview-pane]")
+    if (pane) {
+      unloadDemoIframes(pane)
+      pane.remove()
+    }
     search.dataset.portfolioPreview = "false"
     activeHref = ""
     activeQuery = ""
@@ -3091,9 +3110,11 @@ function initializePortfolio() {
   wireThemeControls()
   const disposeScene = mountHarbour()
   if (disposeScene) (window as CleanupWindow).addCleanup?.(disposeScene)
-  // Fresh page render from SPA clears modal chrome; reset stack.
+  // Fresh page render from SPA clears modal chrome; reset stack and body lock.
+  mountedUrl = currentLocationKey()
   if (!document.querySelector("[data-portfolio-modal]:not([hidden])")) {
     modalStack.length = 0
+    document.documentElement.classList.remove("portfolio-modal-open")
   }
   if (!isLightboxOpen()) {
     closeLightbox()
@@ -3123,5 +3144,44 @@ function initializePortfolio() {
   initHomeGreetings()
 }
 
+// Register before Quartz's SPA router so modal history transitions don't race
+// with full-page SPA navigation on Back/Forward.
+function handleModalPopState(event: PopStateEvent) {
+  if (suppressingSpa) return
+  const root = modalRoot()
+  if (!root) return
+  const state = event.state as {
+    portfolioModal?: boolean
+    href?: string
+    depth?: number
+    returnUrl?: string
+  } | null
+
+  if (state?.portfolioModal && state.href) {
+    if (state.returnUrl && state.returnUrl !== mountedUrl) return
+    event.stopImmediatePropagation()
+    if (state.returnUrl) returnUrl = state.returnUrl
+    while (modalStack.length > (state.depth ?? 1)) modalStack.pop()
+    if (!modalStack.length || modalStack[modalStack.length - 1]?.href !== state.href) {
+      void openEntry(state.href, { nested: false, replace: true })
+    } else {
+      renderModal()
+    }
+    return
+  }
+
+  if (modalStack.length) {
+    const returnedToUnderlying = currentLocationKey() === returnUrl
+    modalStack.length = 0
+    renderModal()
+    if (returnedToUnderlying) event.stopImmediatePropagation()
+  }
+}
+
+window.addEventListener("popstate", handleModalPopState)
+document.addEventListener("prenav", () => {
+  unloadDemoIframes(document)
+  document.documentElement.classList.remove("portfolio-modal-open", "portfolio-lightbox-open")
+})
 document.addEventListener("nav", initializePortfolio)
 document.addEventListener("render", initializePortfolio)

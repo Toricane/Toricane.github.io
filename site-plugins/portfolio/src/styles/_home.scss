@@ -540,9 +540,6 @@ main.portfolio-home .portfolio-home-projects {
     .home-project__link:has(.home-project__thumb) {
       grid-template-columns: minmax(0, 1fr);
     }
-    .home-project__thumb {
-      display: none;
-    }
   }
 }
 
@@ -584,8 +581,29 @@ main.portfolio-home .portfolio-home-projects {
 @media (max-width: 720px) {
   .portfolio-home .home-additional-work__stories .home-project__copy {
     display: block;
-    > * + * {
-      margin-block-start: 16px;
+    > * + *,
+    > header + p,
+    > p + p {
+      margin-block-start: 14px;
+    }
+    .home-project__link {
+      gap: 6px 12px;
+      &:has(.home-project__thumb) {
+        grid-template-columns: clamp(80px, 24vw, 100px) minmax(0, 1fr);
+      }
+    }
+    .home-project__thumb {
+      box-sizing: border-box;
+      width: 100%;
+    }
+    .home-project__heading {
+      min-width: 0;
+    }
+    .home-project__meta {
+      margin-block-end: 4px;
+    }
+    h3 {
+      overflow-wrap: break-word;
     }
   }
   .home-chapter__group > .home-story-figure {

@@ -27,7 +27,7 @@ import {
   type HomeProjectStory,
 } from "../homeContent"
 import { selectHomeProjects } from "../homeProjects"
-import { extractProjectActions, hasLinksSection } from "../entryContent"
+import { extractProjectActions, hasLinksSection, splitEmbeddedVideoAction } from "../entryContent"
 import { applyLinkIconsToHast, linkIconMapFromFilenames, type LinkIconMap } from "../linkIcons"
 import { displayPeriod, formatMonthYear, projectDateBounds } from "../dates"
 import {
@@ -1440,11 +1440,42 @@ function PhotoCoverflow({ allFiles }: { allFiles: PortfolioFile[] }) {
   )
 }
 
+function SummaryThumb({
+  file,
+  className,
+  sizes,
+}: {
+  file: PortfolioFile
+  className: string
+  sizes: string
+}) {
+  const image = entryImages(file, 1)[0]
+  if (!image) return null
+  const previewSrc = imageVariant(image.src, "preview")
+  const smallSrc = imageVariant(image.src, "small")
+  if (!smallSrc) return null
+  return (
+    <span class={className}>
+      <img
+        src={previewSrc ?? smallSrc}
+        alt=""
+        srcSet={
+          previewSrc && previewSrc !== smallSrc
+            ? `${previewSrc} 256w, ${smallSrc} 800w`
+            : undefined
+        }
+        sizes={sizes}
+        width="256"
+        height="160"
+        loading="lazy"
+        decoding="async"
+      />
+    </span>
+  )
+}
+
 function HomeProject({ file }: { file: PortfolioFile }) {
   const data = frontmatter(file)
-  const image = entryImages(file, 1)[0]
-  const previewSrc = image ? imageVariant(image.src, "preview") : undefined
-  const smallSrc = image ? imageVariant(image.src, "small") : undefined
   const story = (file as { homeProjectStory?: HomeProjectStory }).homeProjectStory ?? {}
   const distinctResult =
     story.result && story.result !== data.description && story.result !== story.contribution
@@ -1453,24 +1484,11 @@ function HomeProject({ file }: { file: PortfolioFile }) {
       <div class="home-project__copy">
         <header>
           <a class="home-project__link" href={linkFor(file)} data-portfolio-open={cleanSlug(file)}>
-            {image && smallSrc && (
-              <span class="home-project__thumb">
-                <img
-                  src={previewSrc ?? smallSrc}
-                  alt=""
-                  srcSet={
-                    previewSrc && previewSrc !== smallSrc
-                      ? `${previewSrc} 256w, ${smallSrc} 800w`
-                      : undefined
-                  }
-                  sizes="124px"
-                  width="256"
-                  height="160"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </span>
-            )}
+            <SummaryThumb
+              file={file}
+              className="home-project__thumb"
+              sizes="(max-width: 720px) 96px, 124px"
+            />
             <span class="home-project__heading">
               <span class="home-project__meta">
                 {displayDate(data)}
@@ -1906,7 +1924,8 @@ function EntryHeading({ fileData, tree }: QuartzComponentProps) {
   const period = displayDate(data)
 
   // renderPage provides a per-page clone; modals fetch this same rendered HTML.
-  const actions = extractProjectActions(tree as Root, section === "awards")
+  const promoted = extractProjectActions(tree as Root, section === "awards")
+  const { video, actions } = splitEmbeddedVideoAction(promoted)
   const showLinksJump = hasLinksSection(tree as Root)
   const notebook = (tree as Root).children.some(
     (n) => n.type === "element" && n.properties.id === "engineering-notebook",
@@ -2021,20 +2040,34 @@ function EntryHeading({ fileData, tree }: QuartzComponentProps) {
         )}
         <TagList tags={data.tags} linked />
       </div>
-      {hero && (
-        <figure class="portfolio-entry-cover">
-          <button
-            type="button"
-            class="home-chapter-media"
-            data-portfolio-lightbox=""
-            data-lightbox-src={hero.src}
-            data-lightbox-caption={hero.alt}
-            aria-label={hero.alt ? `Expand ${hero.alt}` : "Expand project image"}
-          >
-            <img src={imageVariant(hero.src, "small")} alt="" decoding="async" />
-          </button>
-          {hero.alt && <figcaption>{hero.alt}</figcaption>}
+      {video ? (
+        <figure
+          class="portfolio-entry-cover portfolio-demo"
+          data-demo-id={video.id}
+          data-demo-title={`${data.title || "Video"} ${video.kind}`}
+        >
+          <noscript>
+            <a class="portfolio-demo__fallback" href={video.href} target="_blank" rel="noreferrer">
+              {video.label} ↗
+            </a>
+          </noscript>
         </figure>
+      ) : (
+        hero && (
+          <figure class="portfolio-entry-cover">
+            <button
+              type="button"
+              class="home-chapter-media"
+              data-portfolio-lightbox=""
+              data-lightbox-src={hero.src}
+              data-lightbox-caption={hero.alt}
+              aria-label={hero.alt ? `Expand ${hero.alt}` : "Expand project image"}
+            >
+              <img src={imageVariant(hero.src, "small")} alt="" decoding="async" />
+            </button>
+            {hero.alt && <figcaption>{hero.alt}</figcaption>}
+          </figure>
+        )
       )}
     </div>
   )
@@ -2347,14 +2380,24 @@ function RelatedProjects({ fileData, allFiles }: QuartzComponentProps) {
   return (
     <nav class="portfolio-related" aria-label="Related projects">
       <h2>Related projects</h2>
-      {related.map(({ file }) => (
-        <a key={cleanSlug(file)} href={linkFor(file)} data-portfolio-open={cleanSlug(file)}>
-          <strong>
-            {frontmatter(file).title} <span aria-hidden="true">→</span>
-          </strong>
-          <span>{frontmatter(file).description}</span>
-        </a>
-      ))}
+      {related.map(({ file }) => {
+        const data = frontmatter(file)
+        return (
+          <a key={cleanSlug(file)} href={linkFor(file)} data-portfolio-open={cleanSlug(file)}>
+            <SummaryThumb
+              file={file}
+              className="portfolio-related__thumb"
+              sizes="(max-width: 720px) 96px, 112px"
+            />
+            <strong class="portfolio-related__title">
+              {data.title} <span aria-hidden="true">→</span>
+            </strong>
+            {data.description && (
+              <span class="portfolio-related__description">{data.description}</span>
+            )}
+          </a>
+        )
+      })}
     </nav>
   )
 }
