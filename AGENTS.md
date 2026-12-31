@@ -54,7 +54,7 @@ Projects with known date ranges use:
 
 Gallery (all collections) sorts by `significance` then recency (`when` for awards/month-only projects, `modified ?? date` for ranged projects). Award timelines stay month-grouped; the projects timeline is a vertical Git-style lane graph (packed start/end/pause/node months from `date`/`modified`/`pause*`/`restart*`/`node*`, compact gap markers for empty stretches, dashed hiatus segments, optional `parent`/`series` curves — not a linear calendar scale).
 
-Collection pages include client-side **filters** for text search, Spotlight and Featured, and exact topics (tag intersection). Filters apply to both Gallery and Timeline views. Gallery also has a **Sort** dropdown for Highlights first (default) or Newest first.
+Collection pages include client-side **filters** for text search, Spotlight and Featured, and exact topics (tag intersection). Projects also supports shareable interest and evidence filters. Evidence comes from published links and notebook sections. Filters apply to both Gallery and Timeline views. Gallery offers Highlights first or Newest first, with Best match as the default during a search.
 
 **Keep `projects/` and `awards/` as separate collections.** Hackathon builds live in `projects/` with the `hackathon` tag. Use `content/templates/hackathon.md` for month-only builds: `when` preserves the known month and renders a completed point in the project timeline. Use the normal project date range schema only when real start/end dates are known. Related builds can use `parent` / `series` or shared tags. Keep old hackathon entry URLs as `aliases` on migrated notes.
 
@@ -90,6 +90,9 @@ source structure, and verification steps.
 The intro fills the first desktop viewport; mobile follows its content height.
 The next section shows up to six `significance: spotlight` projects, selected
 automatically by recency. Do not hardcode this selection's project slugs.
+The optional interest view previews up to three published projects from the
+shared lists in `site-plugins/portfolio/src/projectFocus.ts` and links to the
+Projects archive with that focus selected.
 Cards use their first Gallery image and remain text-only when it is missing.
 The graph reuses all dated project timeline data, not just the selected cards.
 The compact overview leads into curated narrative chapters from `content/index.md`.

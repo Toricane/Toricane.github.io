@@ -50,10 +50,6 @@ in `content/assets/harbour-{day,night}.png`. Home layout and scene styles are
 in `src/styles/_harbour.scss`. The biography, selected work, photo essays and
 other chapters use `src/styles/_home.scss` with the base rules in `portfolio.scss`.
 
-Collection search accepts partial words. Each whitespace-separated term must
-match, with ordered letters allowed within a word (for example, "jrvs" for
-JARVIS). The search includes tags, titles, affiliations, and descriptions.
-
 Selected projects come from published entries with `significance: spotlight`,
 sorted by recency and capped at six. `homeContent.ts` projects each entry's first
 published **Role and constraints** and **Result** paragraphs into file metadata at
@@ -67,6 +63,13 @@ These summaries show contribution, result, date and affiliation, falling back to
 the description when a contribution is missing. Absent results and an empty
 additional-work section are omitted. No exclusion list of project slugs is needed.
 Modals and full-page entry URLs remain available.
+
+The Browse by interest control changes the overview cards. Each interest
+previews the first three published projects from its shared list in
+`src/projectFocus.ts`. Explore all projects carries that interest to the archive
+as `?focus=…`. The home selection can also be shared with the same parameter.
+The chronological rail, authored chapters, and contribution/result summaries
+keep their own data and editorial order.
 
 The result projection keeps the first sentence of the first published Result
 paragraph. Write that sentence so it is accurate on its own, including any
@@ -354,15 +357,36 @@ changes apply immediately. Hover/focus updates affect only the old and new activ
 projects, with the element index refreshed after graph rebuilding. Navigation
 cleanup removes listeners and pending search timers.
 
-The Filters disclosure offers separate Spotlight and Featured choices, and a topic
-picker. Choosing both highlights shows either level. Multiple topics must all
-match the entry’s tags. Active chips remove individual filters and Clear filters
-also resets search. Collection URLs preserve `q`, repeatable `tag`,
-`highlights=1` (both), `highlights=spotlight`, `highlights=featured`, `sort=date`,
-and `view=timeline`. Unknown older topic parameters become editable search terms.
-Default values are omitted. Discrete changes create browser
-history entries, while continued typing updates the current search entry.
-Reload and browser Back/Forward restore the controls and matching cards.
+The Projects archive combines interest, search, and filters in both Gallery and
+Timeline. The Filters disclosure also offers project evidence choices: video,
+live site, source code, report, and notebook. `src/projectDiscovery.ts` classifies
+the published Links section and populated Engineering notebook sections at
+build time. Label a new project link by what the visitor can open. Event pages
+and presentation slides are references. Evidence indicates an artifact is
+linked or published and does not check its availability at runtime.
+
+Project search uses one compact, build-time record per project on the archive
+page. It weights titles, tags and affiliation, summaries, and published body
+text in that order. It accepts word prefixes and abbreviated titles. Verified
+phrases in `src/collectionSearch.ts` help visitors find projects whose notes
+describe the idea in different terms. Gallery shows Best match during a search,
+with Newest first still available. Timeline keeps chronological positions.
+
+Both archives suggest title and topic words from the first matching letter.
+Project interests and verified search phrases can also surface relevant results
+while the visitor types. Right Arrow accepts the visible suggestion at the end
+of the field, and Escape dismisses it. The shared URL reflects the text in the field.
+
+Spotlight and Featured can show either highlight level. Multiple topics and
+evidence selections require every selected value. Active chips remove individual
+filters, and Clear filters resets search and interest as well. Collection URLs
+support `q`, repeatable `tag`, `highlights=1` (both), `highlights=spotlight`,
+`highlights=featured`, `sort=date`, and `view=timeline`. Projects also support
+`focus=software|embedded|ai|data|accessibility|leadership` and repeatable
+`evidence=video|live|source|report|notebook`. Unknown older topic parameters
+become editable search terms. Default values are omitted. Discrete changes
+create history entries, while continued typing updates the current search
+entry. Reload and browser Back/Forward restore the controls and matching cards.
 
 Entry modals browse the visible source group's order with Previous/Next buttons
 or Left/Right arrows, stopping at either end. Sibling navigation replaces the

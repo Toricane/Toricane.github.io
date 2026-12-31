@@ -1,14 +1,22 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { adjacentEntry, collectionUrl, readCollectionState } from "./collectionState"
+import {
+  adjacentEntry,
+  collectionUrl,
+  projectFocusUrl,
+  readCollectionState,
+  type CollectionState,
+} from "./collectionState"
 
 test("shared collection links round trip filters, sort and view without losing other URL state", () => {
-  const state = {
-    view: "timeline" as const,
-    sort: "date" as const,
+  const state: CollectionState = {
+    view: "timeline",
+    sort: "date",
     query: "AI & hardware",
-    highlights: "featured" as const,
+    highlights: "featured",
     tags: ["robotics", "embedded-systems"],
+    focus: "embedded",
+    evidence: ["video", "source"],
   }
   const href = collectionUrl("https://example.com/projects/?campaign=hello#archive", state)
   const url = new URL(href, "https://example.com")
@@ -23,7 +31,9 @@ test("shared collection links round trip filters, sort and view without losing o
 
 test("invalid view/sort values fall back to defaults and empty tags are ignored", () => {
   assert.deepEqual(
-    readCollectionState(new URLSearchParams("view=broken&sort=wrong&tag=&highlights=no")),
+    readCollectionState(
+      new URLSearchParams("view=broken&sort=wrong&tag=&highlights=no&focus=unknown&evidence=no"),
+    ),
     {
       view: "gallery",
       sort: "significance",
@@ -32,6 +42,17 @@ test("invalid view/sort values fall back to defaults and empty tags are ignored"
       tags: [],
     },
   )
+})
+
+test("evidence is validated and deduplicated and home interest links preserve other state", () => {
+  const state = readCollectionState(
+    new URLSearchParams("focus=data&evidence=report&evidence=report&evidence=video&evidence=bad"),
+  )
+  assert.equal(state.focus, "data")
+  assert.deepEqual(state.evidence, ["report", "video"])
+  const home = "https://example.com/?campaign=hello#selected-projects"
+  assert.equal(projectFocusUrl(home, "data"), "/?campaign=hello&focus=data#selected-projects")
+  assert.equal(projectFocusUrl(home.replace("campaign", "focus")), "/#selected-projects")
 })
 
 test("shared tag links normalize topics and preserve legacy combined highlights", () => {

@@ -27,6 +27,11 @@ import {
   type HomeProjectStory,
 } from "../homeContent"
 import { selectHomeProjects } from "../homeProjects"
+import { normalizeProjectSearch, type ProjectSearchFields } from "../collectionSearch"
+import type { PublishedProjectDiscovery, ProjectDiscoveryIndex } from "../projectDiscovery"
+import { evidenceLabels } from "../projectEvidence"
+import { projectFocus, type ProjectFocus } from "../projectFocus"
+import { selectRelatedProjects } from "../relatedProjects"
 import { extractProjectActions, hasLinksSection, splitEmbeddedVideoAction } from "../entryContent"
 import { applyLinkIconsToHast, linkIconMapFromFilenames, type LinkIconMap } from "../linkIcons"
 import { displayPeriod, formatMonthYear, projectDateBounds } from "../dates"
@@ -354,7 +359,7 @@ function filterDataset(
   data: Frontmatter,
   section: Section,
 ): {
-  "data-filter-text": string
+  "data-filter-text"?: string
   "data-filter-significance": string
   "data-filter-tags": string
   "data-sort-significance": string
@@ -362,10 +367,10 @@ function filterDataset(
   "data-sort-title": string
 } {
   const tags = tagList(data.tags)
-  const text = [data.title, data.from, data.description, ...tags]
-    .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
-    .join(" ")
-    .toLowerCase()
+  const text =
+    section === "awards"
+      ? [data.title, data.from, data.description, ...tags].filter(Boolean).join(" ").toLowerCase()
+      : undefined
   const recency = section === "projects" ? projectRecency(data) : whenSortValue(whenKey(data.when))
   return {
     "data-filter-text": text,
@@ -548,18 +553,20 @@ function CollectionCard({
   section,
   preview = false,
   eager = false,
+  hidden = false,
 }: {
   file: PortfolioFile
   section: Section
   preview?: boolean
   eager?: boolean
+  hidden?: boolean
 }) {
   const data = frontmatter(file)
   const type = section === "projects" ? "project" : "award"
   const images = cardImages(file).slice(0, 1)
   const Heading = preview ? "h3" : "h2"
   const shown = visibleSignificance(data.significance)
-  const filters = filterDataset(data, section)
+  const filters = preview ? {} : filterDataset(data, section)
   const distinctFrom =
     data.from && data.from.trim().toLowerCase() !== (data.title ?? "").trim().toLowerCase()
       ? data.from
@@ -569,6 +576,8 @@ function CollectionCard({
       class={`portfolio-card portfolio-card--${type}`}
       data-significance={shown}
       data-portfolio-item
+      data-project-slug={section === "projects" ? cleanSlug(file) : undefined}
+      hidden={hidden}
       {...filters}
     >
       <a href={linkFor(file)} data-portfolio-open={cleanSlug(file)}>
@@ -1073,8 +1082,62 @@ function TagIndex({ allFiles }: { allFiles: PortfolioFile[] }) {
   )
 }
 
+function ProjectFocusControl({
+  home = false,
+  available = Object.keys(projectFocus) as ProjectFocus[],
+}: {
+  home?: boolean
+  available?: ProjectFocus[]
+}) {
+  const select = (
+    <select data-project-focus aria-label={home ? undefined : "Interest"}>
+      <option value="">{home ? "Highlights" : "All projects"}</option>
+      {available.map((focus) => (
+        <option value={focus}>{projectFocus[focus].label}</option>
+      ))}
+    </select>
+  )
+  if (!home) {
+    return (
+      <label class="archive-interest" data-project-focus-control hidden>
+        <span>Interest</span>
+        {select}
+      </label>
+    )
+  }
+  return (
+    <div class="project-focus" data-project-focus-control hidden>
+      <label>
+        <span>Browse by interest</span>
+        {select}
+      </label>
+      <p data-project-focus-intro role="status" aria-atomic="true" />
+    </div>
+  )
+}
+
+function projectDiscoveryIndex(files: PortfolioFile[]): ProjectDiscoveryIndex {
+  return Object.fromEntries(
+    files.map((file) => {
+      const data = frontmatter(file)
+      const discovery = file.projectDiscovery as PublishedProjectDiscovery | undefined
+      const fields = [
+        data.title,
+        [data.from, ...tagList(data.tags)].filter(Boolean).join(" "),
+        [data.description, data.role, data.outcome].filter(Boolean).join(" "),
+        discovery?.text,
+      ].map((value) => normalizeProjectSearch(value ?? "")) as ProjectSearchFields
+      return [
+        cleanSlug(file),
+        { fields, evidence: discovery?.evidence.length ? discovery.evidence : undefined },
+      ]
+    }),
+  )
+}
+
 function Collection({ section, allFiles }: { section: Section; allFiles: PortfolioFile[] }) {
   const items = itemsForSection(allFiles, section)
+  const discovery = section === "projects" ? projectDiscoveryIndex(items) : null
   const galleryItems = [...items].sort((a, b) => compareGallery(a, b, section))
   const title = section[0].toUpperCase() + section.slice(1)
   const grouped = section === "projects" ? null : groupTimelineEntries(items, section, allFiles)
@@ -1107,8 +1170,10 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
       </div>
       <div class="archive-controls">
         <div class="archive-controls__toolbar">
-          <label class="archive-search">
-            <span class="portfolio-filters__label">Search {section}</span>
+          <div class="archive-search">
+            <label for="archive-search" class="archive-search__visually-hidden">
+              Search {section}
+            </label>
             <svg
               class="archive-search__icon"
               aria-hidden="true"
@@ -1125,13 +1190,24 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
               <path d="m20 20-3.5-3.5" />
             </svg>
             <input
+              id="archive-search"
               type="search"
               data-filter-search
               placeholder="Search…"
               autocomplete="off"
               spellcheck={false}
             />
-          </label>
+            <span
+              class="archive-search__completion"
+              data-search-completion
+              aria-hidden="true"
+              hidden
+            >
+              <span data-search-completion-prefix />
+              <span data-search-completion-suffix />
+            </span>
+            <span class="archive-search__visually-hidden" data-search-announcement role="status" />
+          </div>
           <details class="archive-filters" data-filter-panel>
             <summary>
               Filters
@@ -1152,6 +1228,16 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
               </svg>
             </summary>
             <div class="archive-filters__options">
+              {discovery && (
+                <fieldset class="archive-filters__evidence">
+                  <legend>Project evidence</legend>
+                  {Object.entries(evidenceLabels).map(([value, label]) => (
+                    <label>
+                      <input type="checkbox" data-filter-evidence={value} /> {label}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
               <fieldset>
                 <legend>Highlights</legend>
                 <label>
@@ -1172,7 +1258,15 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
               </label>
             </div>
           </details>
+          {discovery && <ProjectFocusControl />}
           <div class="archive-controls__view">
+            <label class="archive-sort" data-sort-toggle>
+              <span>Sort</span>
+              <select data-sort-mode aria-label="Sort order">
+                <option value="significance">Highlights first</option>
+                <option value="date">Newest first</option>
+              </select>
+            </label>
             <div class="portfolio-view-toggle" role="group" aria-label="View mode">
               <button type="button" data-view-mode="gallery" aria-pressed="true">
                 Gallery
@@ -1181,15 +1275,16 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
                 Timeline
               </button>
             </div>
-            <label class="archive-sort" data-sort-toggle>
-              <span>Sort</span>
-              <select data-sort-mode aria-label="Sort order">
-                <option value="significance">Highlights first</option>
-                <option value="date">Newest first</option>
-              </select>
-            </label>
           </div>
         </div>
+        {discovery && (
+          <p
+            class="archive-interest-intro"
+            data-project-focus-intro
+            role="status"
+            aria-atomic="true"
+          />
+        )}
         <div class="archive-controls__results">
           <p data-collection-count role="status" aria-atomic="true">
             <span data-collection-count-visible>{items.length}</span> of {items.length} {section}
@@ -1206,8 +1301,17 @@ function Collection({ section, allFiles }: { section: Section; allFiles: Portfol
         </div>
       </div>
       <p class="portfolio-filters__empty" data-filter-empty hidden>
-        No entries match this search or selection.
+        {discovery
+          ? "No projects match. Try a title or technology, such as “assistive tech”, or clear the filters."
+          : "No entries match this search or selection."}
       </p>
+      {discovery && (
+        <script
+          type="application/json"
+          data-project-discovery
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(discovery).replaceAll("<", "\\u003c") }}
+        />
+      )}
       <ul class="portfolio-grid" data-view-panel="gallery">
         {galleryItems.map((file, index) => (
           <CollectionCard file={file} section={section} eager={index < 4} />
@@ -1460,9 +1564,7 @@ function SummaryThumb({
         src={previewSrc ?? smallSrc}
         alt=""
         srcSet={
-          previewSrc && previewSrc !== smallSrc
-            ? `${previewSrc} 256w, ${smallSrc} 800w`
-            : undefined
+          previewSrc && previewSrc !== smallSrc ? `${previewSrc} 256w, ${smallSrc} 800w` : undefined
         }
         sizes={sizes}
         width="256"
@@ -1734,6 +1836,20 @@ function HomeProjects({ allFiles }: { allFiles: PortfolioFile[] }) {
   const projects = itemsForSection(allFiles, "projects")
   const selected = selectHomeProjects(projects)
   if (!selected.length) return null
+  const bySlug = new Map(projects.map((file) => [cleanSlug(file), file]))
+  const focused = Object.fromEntries(
+    (Object.keys(projectFocus) as ProjectFocus[])
+      .map((focus): [ProjectFocus, string[]] => [
+        focus,
+        projectFocus[focus].projects
+          .map((slug) => `projects/${slug}`)
+          .filter((slug) => bySlug.has(slug))
+          .slice(0, 3),
+      ])
+      .filter(([, slugs]) => slugs.length > 0),
+  ) as Partial<Record<ProjectFocus, string[]>>
+  const defaultSlugs = selected.map(cleanSlug)
+  const cards = new Set([...defaultSlugs, ...Object.values(focused).flat()])
   const model = buildProjectTimeline(projectTimelineInputs(projects))
   const firstMonth = model
     ? [...model.months].reverse().find((month) => month.kind === "month")
@@ -1756,6 +1872,7 @@ function HomeProjects({ allFiles }: { allFiles: PortfolioFile[] }) {
       class="portfolio-home-section portfolio-home-projects"
       id="selected-projects"
       aria-labelledby="selected-projects-title"
+      data-home-project-focus={JSON.stringify({ "": defaultSlugs, ...focused })}
     >
       <header class="portfolio-home-projects__heading">
         <h2 id="selected-projects-title">Selected projects</h2>
@@ -1769,6 +1886,9 @@ function HomeProjects({ allFiles }: { allFiles: PortfolioFile[] }) {
             </div>
           ))}
         </dl>
+        {Object.keys(focused).length > 0 && (
+          <ProjectFocusControl home available={Object.keys(focused) as ProjectFocus[]} />
+        )}
       </header>
       {model && firstDate && (
         <div class="portfolio-home-journey">
@@ -1784,14 +1904,20 @@ function HomeProjects({ allFiles }: { allFiles: PortfolioFile[] }) {
       <ul
         class="portfolio-grid portfolio-home-projects__grid"
         aria-label="Selected project overview"
+        data-home-project-cards
       >
-        {selected.map((file) => (
-          <CollectionCard file={file} section="projects" preview />
+        {[...cards].map((slug) => (
+          <CollectionCard
+            file={bySlug.get(slug)!}
+            section="projects"
+            preview
+            hidden={!defaultSlugs.includes(slug)}
+          />
         ))}
       </ul>
       <nav class="portfolio-home-projects__links" aria-label="Explore portfolio">
-        <a href={sectionHref("projects")}>
-          All {projects.length} projects <span aria-hidden="true">↗</span>
+        <a href={sectionHref("projects")} data-home-explore-projects>
+          <span>All {projects.length} projects</span> <span aria-hidden="true">↗</span>
         </a>
         <a href={`${sectionHref("projects")}?view=timeline`}>
           Full timeline <span aria-hidden="true">↗</span>
@@ -2344,44 +2470,31 @@ function LightboxHost() {
   )
 }
 
-const relatedByProject: Record<string, string[]> = {
-  "this-website": ["vancouver-transit-tracker", "buildplate"],
-  "closed-loop-motor-speed-controller": ["handy-andy", "paperclip-collecting-car"],
-  "google-internal-announcements-rag-mvp": [
-    "vancouver-ai-data-storytelling",
-    "student-survey-analysis",
-  ],
-  "forgex-trading": ["buildplate", "cell-safe"],
-  buildplate: ["forgex-trading", "resume-workflow"],
-  "cell-safe": ["vancouver-ai-data-storytelling", "vancouver-transit-tracker"],
-  "handy-andy": ["jarvis-for-the-visually-impaired", "closed-loop-motor-speed-controller"],
-  "jarvis-for-the-visually-impaired": ["handy-andy", "hack-the-north-deaf-leppard"],
-  "vancouver-ai-data-storytelling": ["vancouver-ai-semantic-maps", "cell-safe"],
-}
-
 function RelatedProjects({ fileData, allFiles }: QuartzComponentProps) {
   if (sectionOf(fileData) !== "projects") return null
-  const slug = cleanSlug(fileData)
-  const picks = relatedByProject[slug.slice("projects/".length)] ?? []
-  const topics = new Set(tagList(frontmatter(fileData).tags).map(tagSlug))
-  const related = allFiles
-    .filter((file) => sectionOf(file) === "projects" && cleanSlug(file) !== slug)
-    .map((file) => {
-      const rank = picks.indexOf(cleanSlug(file).slice("projects/".length))
-      const overlap = tagList(frontmatter(file).tags).filter((tag) =>
-        topics.has(tagSlug(tag)),
-      ).length
-      return { file, score: rank >= 0 ? 100 - rank : overlap }
-    })
-    .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score || entryRecency(b.file) - entryRecency(a.file))
-    .slice(0, 2)
+  const toCandidate = (file: PortfolioFile) => {
+    const data = frontmatter(file)
+    return {
+      file,
+      slug: cleanSlug(file),
+      title: data.title,
+      description: data.description,
+      tags: tagList(data.tags),
+      parent: data.parent,
+      series: data.series,
+      recency: entryRecency(file),
+    }
+  }
+  const current = toCandidate(fileData)
+  const allProjects = itemsForSection(allFiles, "projects").map(toCandidate)
+  const related = selectRelatedProjects(current, allProjects, { limit: 2 })
   if (!related.length) return null
   return (
     <nav class="portfolio-related" aria-label="Related projects">
       <h2>Related projects</h2>
-      {related.map(({ file }) => {
+      {related.map(({ item: { file }, reason }) => {
         const data = frontmatter(file)
+        const copy = reason ?? data.description
         return (
           <a key={cleanSlug(file)} href={linkFor(file)} data-portfolio-open={cleanSlug(file)}>
             <SummaryThumb
@@ -2392,9 +2505,7 @@ function RelatedProjects({ fileData, allFiles }: QuartzComponentProps) {
             <strong class="portfolio-related__title">
               {data.title} <span aria-hidden="true">→</span>
             </strong>
-            {data.description && (
-              <span class="portfolio-related__description">{data.description}</span>
-            )}
+            {copy && <span class="portfolio-related__description">{copy}</span>}
           </a>
         )
       })}

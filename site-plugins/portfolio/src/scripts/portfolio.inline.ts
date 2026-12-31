@@ -1,12 +1,24 @@
 import { mountHarbour } from "../harbour"
-import { matchesCollectionText } from "../collectionSearch"
+import {
+  collectionCompletion,
+  matchesCollectionText,
+  matchesInterestPrefix,
+  normalizeProjectSearch,
+  projectIntentPhrases,
+  projectSearch,
+  type ProjectSearchFields,
+} from "../collectionSearch"
 import { imageVariant } from "../imageVariant"
 import {
   adjacentEntry,
   collectionUrl,
+  projectFocusUrl,
   readCollectionState,
   type CollectionState,
 } from "../collectionState"
+import type { ProjectDiscoveryIndex } from "../projectDiscovery"
+import { evidenceLabels, readProjectEvidence, type ProjectEvidence } from "../projectEvidence"
+import { projectFocus, projectFocuses, readProjectFocus, type ProjectFocus } from "../projectFocus"
 import { initializeTheme, type Theme } from "../theme"
 import { transitionTheme } from "../themeTransition"
 import { buildProjectTimeline, type ProjectTimelineInput } from "../projectTimeline"
@@ -69,6 +81,13 @@ let suppressingSpa = false
 
 function currentLocationKey() {
   return `${location.pathname}${location.search}${location.hash}`
+}
+
+function saveDiscoveryLocation(href: string, replace = false) {
+  if (href === currentLocationKey()) return
+  if (replace) history.replaceState(history.state, "", href)
+  else history.pushState({}, "", href)
+  mountedUrl = href
 }
 
 function unloadDemoIframes(root: ParentNode = document) {
@@ -735,25 +754,80 @@ function wireViewToggle() {
       setMode(readCollectionState(new URLSearchParams(location.search)).view)
   }
   restoreView()
-  window.addEventListener("popstate", restoreView)
+  document.addEventListener("portfolio:discoveryrestore", restoreView)
 
   ;(window as CleanupWindow).addCleanup?.(() => {
     for (const button of buttons) button.removeEventListener("click", onClick)
-    window.removeEventListener("popstate", restoreView)
+    document.removeEventListener("portfolio:discoveryrestore", restoreView)
   })
 }
 
-function itemMatchesFilters(
-  item: HTMLElement,
-  query: string,
-  highlights: CollectionState["highlights"],
-): boolean {
+function itemMatchesFilters(item: HTMLElement, highlights: CollectionState["highlights"]): boolean {
   const significance = item.dataset.filterSignificance
   if (highlights === "highlights" && significance !== "spotlight" && significance !== "featured")
     return false
   if ((highlights === "spotlight" || highlights === "featured") && significance !== highlights)
     return false
-  return !query || matchesCollectionText(item.dataset.filterText || "", query)
+  return true
+}
+
+function wireProjectFocus(root: HTMLElement) {
+  const control = root.querySelector<HTMLElement>("[data-project-focus-control]")
+  if (!control) return
+  const select = control.querySelector<HTMLSelectElement>("[data-project-focus]")!
+  const intro = root.querySelector<HTMLElement>("[data-project-focus-intro]")!
+  control.hidden = false
+  return {
+    select,
+    update(focus?: ProjectFocus) {
+      select.value = focus ?? ""
+      const text = focus ? projectFocus[focus].intro : ""
+      if (intro.textContent !== text) intro.textContent = text
+    },
+  }
+}
+
+function wireHomeProjectFocus() {
+  const section = document.querySelector<HTMLElement>("[data-home-project-focus]")
+  if (!section) return
+  const control = wireProjectFocus(section)
+  if (!control) return
+  const list = section.querySelector<HTMLElement>("[data-home-project-cards]")!
+  const explore = section.querySelector<HTMLAnchorElement>("[data-home-explore-projects]")!
+  const exploreLabel = explore.querySelector("span")!
+  const defaultLabel = exploreLabel.textContent
+  const cardLists = JSON.parse(section.dataset.homeProjectFocus!) as Record<string, string[]>
+  const cards = new Map(
+    [...list.querySelectorAll<HTMLElement>("[data-project-slug]")].map((card) => [
+      card.dataset.projectSlug!,
+      card,
+    ]),
+  )
+  const apply = (request?: ProjectFocus) => {
+    const focus = request && cardLists[request]?.length ? request : undefined
+    const slugs = cardLists[focus ?? ""]
+    control.update(focus)
+    for (const [slug, card] of cards) card.hidden = !slugs.includes(slug)
+    const current = [...list.children].filter((card) => !card.hasAttribute("hidden"))
+    if (slugs.some((slug, index) => cards.get(slug) !== current[index])) {
+      for (const slug of slugs) list.append(cards.get(slug)!)
+    }
+    explore.href = projectFocusUrl(explore.href, focus)
+    exploreLabel.textContent = focus ? "Explore all projects" : defaultLabel
+  }
+  const restore = () => apply(readProjectFocus(new URLSearchParams(location.search).get("focus")))
+  const change = () => {
+    const focus = readProjectFocus(control.select.value)
+    apply(focus)
+    saveDiscoveryLocation(projectFocusUrl(location.href, focus))
+  }
+  restore()
+  control.select.addEventListener("change", change)
+  document.addEventListener("portfolio:discoveryrestore", restore)
+  ;(window as CleanupWindow).addCleanup?.(() => {
+    control.select.removeEventListener("change", change)
+    document.removeEventListener("portfolio:discoveryrestore", restore)
+  })
 }
 
 const timelineLayoutCache = new WeakMap<
@@ -953,6 +1027,18 @@ function wireCollectionFilters() {
   const featured = collection.querySelector<HTMLInputElement>('[data-filter-highlight="featured"]')!
   const sort = collection.querySelector<HTMLSelectElement>("[data-sort-mode]")!
   const search = collection.querySelector<HTMLInputElement>("[data-filter-search]")!
+  const focusControl = wireProjectFocus(collection)
+  const evidenceInputs = [
+    ...collection.querySelectorAll<HTMLInputElement>("[data-filter-evidence]"),
+  ]
+  const discoveryData = collection.querySelector("[data-project-discovery]")?.textContent
+  const discovery = discoveryData ? (JSON.parse(discoveryData) as ProjectDiscoveryIndex) : null
+  const focuses = new Map(
+    Object.keys(discovery ?? {}).map((slug) => [
+      slug,
+      projectFocuses(slug.replace(/^projects\//, "")),
+    ]),
+  )
   const empty = collection.querySelector<HTMLElement>("[data-filter-empty]")
   const countVisible = collection.querySelector<HTMLElement>("[data-collection-count-visible]")
   const items = [...collection.querySelectorAll<HTMLElement>("[data-portfolio-item]")]
@@ -975,6 +1061,39 @@ function wireCollectionFilters() {
   const galleryCards = gallery
     ? [...gallery.querySelectorAll<HTMLElement>("[data-portfolio-item]")]
     : []
+  const cardSlugs = new Map(galleryCards.map((card) => [card, card.dataset.projectSlug ?? ""]))
+  const searchFields = new Map(
+    galleryCards.map((card) => {
+      const slug = cardSlugs.get(card)!
+      const fields: ProjectSearchFields = [
+        normalizeProjectSearch(card.dataset.sortTitle ?? ""),
+        normalizeProjectSearch([...(itemTags.get(card) ?? [])].join(" ")),
+        normalizeProjectSearch(card.dataset.filterText ?? ""),
+        "",
+      ]
+      return [card, discovery?.[slug]?.fields ?? fields]
+    }),
+  )
+  const ghost = collection.querySelector<HTMLElement>("[data-search-completion]")!
+  const ghostPrefix = ghost.querySelector<HTMLElement>("[data-search-completion-prefix]")!
+  const ghostSuffix = ghost.querySelector<HTMLElement>("[data-search-completion-suffix]")!
+  const announcement = collection.querySelector<HTMLElement>("[data-search-announcement]")!
+  let composing = false
+  let completionAllowed = false
+  const atEnd = () =>
+    document.activeElement === search &&
+    search.selectionStart === search.value.length &&
+    search.selectionEnd === search.value.length &&
+    search.scrollLeft === 0
+  const showCompletion = (suffix = "") => {
+    ghost.hidden = !suffix
+    ghostPrefix.textContent = suffix ? search.value : ""
+    ghostSuffix.textContent = suffix
+    const message = suffix
+      ? `Suggestion: ${search.value}${suffix}. Press Right Arrow to accept.`
+      : ""
+    if (announcement.textContent !== message) announcement.textContent = message
+  }
   const visibleRects = () => {
     const rects = new Map<HTMLElement, DOMRect>()
     if (!gallery || gallery.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -1020,15 +1139,20 @@ function wireCollectionFilters() {
   const archivePath = location.pathname
   let highlights: CollectionState["highlights"] = "all"
   let tags: string[] = []
+  let focus: ProjectFocus | undefined
+  let evidence: ProjectEvidence[] = []
   let sortMode: CollectionState["sort"] = "significance"
   const restoreControls = () => {
     const state = readCollectionState(new URLSearchParams(location.search))
     highlights = state.highlights
     tags = state.tags.filter((tag) => topicLabels.has(tag))
+    focus = focusControl ? state.focus : undefined
+    evidence = discovery ? (state.evidence ?? []) : []
     search.value = [state.query, ...state.tags.filter((tag) => !topicLabels.has(tag))]
       .filter(Boolean)
       .join(" ")
     sortMode = sort.value = state.sort
+    completionAllowed = false
   }
   restoreControls()
   let initialized = false
@@ -1041,20 +1165,24 @@ function wireCollectionFilters() {
       query: search.value,
       highlights,
       tags,
+      focus,
+      evidence,
     })
-    if (href === `${location.pathname}${location.search}${location.hash}`) return
-    if (replace) history.replaceState(history.state, "", href)
-    else history.pushState({}, "", href)
+    saveDiscoveryLocation(href, replace)
   }
 
   const syncFilters = () => {
     spotlight.checked = highlights === "spotlight" || highlights === "highlights"
     featured.checked = highlights === "featured" || highlights === "highlights"
     for (const option of topic.options) option.disabled = tags.includes(option.value)
+    focusControl?.update(focus)
+    for (const input of evidenceInputs)
+      input.checked = evidence.includes(input.dataset.filterEvidence as ProjectEvidence)
     const active = [
       ...(spotlight.checked ? [["spotlight", "Spotlight"]] : []),
       ...(featured.checked ? [["featured", "Featured"]] : []),
       ...tags.map((tag) => [`topic:${tag}`, topicLabels.get(tag)!]),
+      ...evidence.map((kind) => [`evidence:${kind}`, evidenceLabels[kind]]),
     ]
     if (activeFilters.dataset.signature !== JSON.stringify(active)) {
       activeFilters.dataset.signature = JSON.stringify(active)
@@ -1074,12 +1202,20 @@ function wireCollectionFilters() {
     }
     activeFilters.hidden = filterTotal.hidden = !active.length
     filterTotal.textContent = String(active.length)
-    reset.hidden = !active.length && !search.value
+    reset.hidden = !active.length && !search.value && !focus
   }
 
+  let scores = new Map<string, number | undefined>()
+  let awardScores = new Map<HTMLElement, number | undefined>()
+  const cardScore = (card: HTMLElement) =>
+    (discovery ? scores.get(cardSlugs.get(card)!) : awardScores.get(card)) ?? -1
+  let scoredQuery: string | undefined
   const applyGallerySort = () => {
     if (!gallery) return
-    const cards = [...gallery.querySelectorAll<HTMLElement>("[data-portfolio-item]")]
+    const cards = [...galleryCards]
+    const relevance = Boolean(search.value.trim() && sortMode === "significance")
+    const defaultLabel = search.value.trim() ? "Best match" : "Highlights first"
+    if (sort.options[0].text !== defaultLabel) sort.options[0].text = defaultLabel
     cards.sort((a, b) => {
       const sigA = Number(a.dataset.sortSignificance ?? 2)
       const sigB = Number(b.dataset.sortSignificance ?? 2)
@@ -1087,6 +1223,10 @@ function wireCollectionFilters() {
       const recB = Number(b.dataset.sortRecency ?? 0)
       const titleA = a.dataset.sortTitle ?? ""
       const titleB = b.dataset.sortTitle ?? ""
+      if (relevance) {
+        const delta = cardScore(b) - cardScore(a)
+        if (delta) return delta
+      }
       if (sortMode === "significance") {
         if (sigA !== sigB) return sigA - sigB
         if (recA !== recB) return recB - recA
@@ -1096,26 +1236,51 @@ function wireCollectionFilters() {
       if (sigA !== sigB) return sigA - sigB
       return titleA.localeCompare(titleB, undefined, { sensitivity: "base" })
     })
-    for (const card of cards) gallery.append(card)
+    if (cards.some((card, index) => card !== gallery.children[index]))
+      for (const card of cards) gallery.append(card)
   }
 
   let searchTimer = 0
   const apply = () => {
     window.clearTimeout(searchTimer)
+    searchTimer = 0
     const before = visibleRects()
     const query = search.value
+    if (query !== scoredQuery) {
+      const score = projectSearch(query)
+      if (discovery) {
+        scores = new Map(
+          Object.entries(discovery).map(([slug, entry]) => [
+            slug,
+            score(slug.replace(/^projects\//, ""), entry.fields, focuses.get(slug)),
+          ]),
+        )
+      } else {
+        awardScores = new Map(
+          galleryCards.map((card) => [card, score("", searchFields.get(card)!)]),
+        )
+      }
+      scoredQuery = query
+    }
     matchedSlugs = new Set<string>()
 
     for (const item of items) {
+      const slug = item.dataset.projectSlug ?? ""
+      const entry = discovery?.[slug]
+      const textMatch = entry
+        ? !query || scores.get(slug) !== undefined
+        : matchesCollectionText(item.dataset.filterText ?? "", query)
       const match =
-        itemMatchesFilters(item, query, highlights) &&
-        tags.every((tag) => itemTags.get(item)!.has(tag))
+        textMatch &&
+        itemMatchesFilters(item, highlights) &&
+        tags.every((tag) => itemTags.get(item)!.has(tag)) &&
+        (!focus || focuses.get(slug)?.includes(focus)) &&
+        evidence.every((kind) => entry?.evidence?.includes(kind))
       item.hidden = !match
       // Author `display` rules beat the UA `[hidden]` stylesheet; force hide.
       if (match) item.style.removeProperty("display")
       else item.style.display = "none"
       if (!match) continue
-      const slug = item.getAttribute("data-project-slug")
       if (slug) matchedSlugs.add(slug)
     }
 
@@ -1136,18 +1301,101 @@ function wireCollectionFilters() {
     if (countVisible && countVisible.textContent !== visible) countVisible.textContent = visible
     if (empty) empty.hidden = visible !== "0" || galleryCards.length === 0
     syncFilters()
+    applyGallerySort()
     settleGallery(before)
+    if (completionAllowed && !composing && atEnd()) {
+      const visible = galleryCards
+        .filter((card) => !card.hidden)
+        .sort((a, b) => cardScore(b) - cardScore(a))
+      const normalized = normalizeProjectSearch(query)
+      const interests = [
+        ...new Set(visible.flatMap((card) => focuses.get(cardSlugs.get(card)!) ?? [])),
+      ].filter((interest) => matchesInterestPrefix(normalized, interest))
+      const phrases = visible.flatMap((card) => {
+        const [title, topics, summary] = searchFields.get(card)!
+        const intents = projectIntentPhrases(cardSlugs.get(card)!.replace(/^projects\//, ""))
+        return [title, ...intents, topics, summary]
+      })
+      showCompletion(collectionCompletion(query, [...interests, ...phrases]))
+    } else {
+      showCompletion()
+    }
   }
 
-  const onSearch = () => {
-    window.clearTimeout(searchTimer)
-    searchTimer = window.setTimeout(() => {
-      apply()
-      saveState(searchHistoryActive)
-      searchHistoryActive = true
-    }, 100)
+  const commitSearch = () => {
+    apply()
+    saveState(searchHistoryActive)
+    searchHistoryActive = true
   }
-  search.addEventListener("input", onSearch)
+  const queueSearch = () => {
+    window.clearTimeout(searchTimer)
+    searchTimer = window.setTimeout(commitSearch, 100)
+  }
+  const searchListeners = new AbortController()
+  const listener = { signal: searchListeners.signal }
+  search.addEventListener(
+    "input",
+    (event) => {
+      const input = event as InputEvent
+      showCompletion()
+      if (composing || input.isComposing) return
+      completionAllowed = input.inputType === "insertText" && atEnd()
+      queueSearch()
+    },
+    listener,
+  )
+  search.addEventListener(
+    "compositionstart",
+    () => {
+      composing = true
+      completionAllowed = false
+      window.clearTimeout(searchTimer)
+      searchTimer = 0
+      showCompletion()
+    },
+    listener,
+  )
+  search.addEventListener(
+    "compositionend",
+    () => {
+      composing = false
+      queueSearch()
+    },
+    listener,
+  )
+  search.addEventListener(
+    "keydown",
+    (event) => {
+      if (composing || event.isComposing) return
+      if (event.key === "Escape" && (!ghost.hidden || (completionAllowed && searchTimer))) {
+        event.preventDefault()
+        completionAllowed = false
+        showCompletion()
+        return
+      }
+      if (
+        event.key !== "ArrowRight" ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
+        return
+      if (ghost.hidden || !atEnd() || ghostPrefix.textContent !== search.value) return
+      event.preventDefault()
+      search.value += ghostSuffix.textContent ?? ""
+      search.setSelectionRange(search.value.length, search.value.length)
+      completionAllowed = false
+      commitSearch()
+    },
+    listener,
+  )
+  const hideCompletionOffCaret = () => {
+    if (!ghost.hidden && !atEnd()) showCompletion()
+  }
+  document.addEventListener("selectionchange", hideCompletionOffCaret, listener)
+  search.addEventListener("keyup", hideCompletionOffCaret, listener)
+  search.addEventListener("scroll", hideCompletionOffCaret, listener)
 
   const changeFilters = () => {
     apply()
@@ -1170,6 +1418,17 @@ function wireCollectionFilters() {
     topic.value = ""
     changeFilters()
   }
+  const onFocus = () => {
+    focus = readProjectFocus(focusControl!.select.value)
+    changeFilters()
+  }
+  const onEvidence = () => {
+    evidence = evidenceInputs
+      .filter((input) => input.checked)
+      .map((input) => input.dataset.filterEvidence ?? "")
+      .filter(readProjectEvidence)
+    changeFilters()
+  }
   const onRemove = (event: MouseEvent) => {
     const button = (event.target as Element).closest<HTMLButtonElement>("[data-remove-filter]")
     const key = button?.dataset.removeFilter
@@ -1181,6 +1440,7 @@ function wireCollectionFilters() {
       onHighlight()
     } else {
       tags = tags.filter((tag) => `topic:${tag}` !== key)
+      evidence = evidence.filter((kind) => `evidence:${kind}` !== key)
       changeFilters()
     }
     const remaining = activeFilters.querySelectorAll("button")
@@ -1188,8 +1448,11 @@ function wireCollectionFilters() {
   }
   const onReset = () => {
     search.value = ""
+    completionAllowed = false
     tags = []
     highlights = "all"
+    focus = undefined
+    evidence = []
     changeFilters()
     search.focus()
   }
@@ -1205,6 +1468,8 @@ function wireCollectionFilters() {
   spotlight.addEventListener("change", onHighlight)
   featured.addEventListener("change", onHighlight)
   topic.addEventListener("change", onTopic)
+  focusControl?.select.addEventListener("change", onFocus)
+  for (const input of evidenceInputs) input.addEventListener("change", onEvidence)
   activeFilters.addEventListener("click", onRemove)
   reset.addEventListener("click", onReset)
   filterPanel.addEventListener("keydown", onEscape)
@@ -1225,10 +1490,9 @@ function wireCollectionFilters() {
     if (location.pathname !== archivePath) return
     searchHistoryActive = false
     restoreControls()
-    applyGallerySort()
     apply()
   }
-  window.addEventListener("popstate", onPopState)
+  document.addEventListener("portfolio:discoveryrestore", onPopState)
 
   compactTimeline.addEventListener("change", apply)
   collection.addEventListener("portfolio:viewchange", updateVisibleTimeline)
@@ -1237,28 +1501,32 @@ function wireCollectionFilters() {
     saveState()
   }
   const onSearchBlur = () => {
+    completionAllowed = false
+    showCompletion()
+    if (searchTimer) commitSearch()
     searchHistoryActive = false
   }
   collection.addEventListener("portfolio:collectionchange", onCollectionChange)
   search.addEventListener("blur", onSearchBlur)
 
-  applyGallerySort()
   apply()
   initialized = true
 
   ;(window as CleanupWindow).addCleanup?.(() => {
     window.clearTimeout(searchTimer)
     for (const card of galleryCards) feedbackAnimations.get(card)?.cancel()
-    search.removeEventListener("input", onSearch)
+    searchListeners.abort()
     spotlight.removeEventListener("change", onHighlight)
     featured.removeEventListener("change", onHighlight)
     topic.removeEventListener("change", onTopic)
+    focusControl?.select.removeEventListener("change", onFocus)
+    for (const input of evidenceInputs) input.removeEventListener("change", onEvidence)
     activeFilters.removeEventListener("click", onRemove)
     reset.removeEventListener("click", onReset)
     filterPanel.removeEventListener("keydown", onEscape)
     document.removeEventListener("pointerdown", onOutside)
     sort.removeEventListener("change", onSortMode)
-    window.removeEventListener("popstate", onPopState)
+    document.removeEventListener("portfolio:discoveryrestore", onPopState)
     compactTimeline.removeEventListener("change", apply)
     collection.removeEventListener("portfolio:viewchange", updateVisibleTimeline)
     collection.removeEventListener("portfolio:collectionchange", onCollectionChange)
@@ -1504,6 +1772,7 @@ async function openEntry(
   }
 
   if (!modalStack.length) {
+    if (options.trigger && !options.replace) mountedUrl = currentLocationKey()
     returnUrl = mountedUrl
     modalReturnFocus =
       options.trigger ??
@@ -3129,6 +3398,7 @@ function initializePortfolio() {
   wireProjectTimeline()
   wireViewToggle()
   wireCollectionFilters()
+  wireHomeProjectFocus()
   wireLightbox()
   wireEntryLinksJump()
   wireModal()
@@ -3174,11 +3444,25 @@ function handleModalPopState(event: PopStateEvent) {
     const returnedToUnderlying = currentLocationKey() === returnUrl
     modalStack.length = 0
     renderModal()
-    if (returnedToUnderlying) event.stopImmediatePropagation()
+    if (returnedToUnderlying) {
+      event.stopImmediatePropagation()
+      return
+    }
+  }
+
+  const mounted = new URL(mountedUrl, location.origin)
+  if (
+    mounted.pathname === location.pathname &&
+    mounted.search !== location.search &&
+    document.querySelector("[data-portfolio-filters], [data-home-project-focus]")
+  ) {
+    mountedUrl = currentLocationKey()
+    event.stopImmediatePropagation()
+    document.dispatchEvent(new Event("portfolio:discoveryrestore"))
   }
 }
 
-window.addEventListener("popstate", handleModalPopState)
+window.addEventListener("popstate", handleModalPopState, true)
 document.addEventListener("prenav", () => {
   unloadDemoIframes(document)
   document.documentElement.classList.remove("portfolio-modal-open", "portfolio-lightbox-open")

@@ -5,6 +5,7 @@ import { hideContentDebt } from "./contentDebt"
 import { loadThumbnailColor } from "./thumbnailColor"
 import { imageVariant } from "./imageVariant"
 import { homeProjectStory } from "./homeContent"
+import { collectProjectDiscovery } from "./projectDiscovery"
 
 type HastNode = {
   type?: string
@@ -168,6 +169,14 @@ export default function GalleryExtractor() {
             const images = collectGalleryImages(tree)
             file.data.galleryImages = images
             file.data.homeProjectStory = homeProjectStory(tree)
+            const slug = file.data.slug
+            if (
+              typeof slug === "string" &&
+              /^projects\/[^/]+$/.test(slug) &&
+              slug !== "projects/index"
+            ) {
+              file.data.projectDiscovery = collectProjectDiscovery(tree)
+            }
             const first = images[0]?.src
             file.data.timelineThumbnailColor = first
               ? await loadThumbnailColor(first, ctx.argv.directory)

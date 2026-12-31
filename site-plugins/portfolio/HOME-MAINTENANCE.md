@@ -26,6 +26,11 @@ independent list of homepage projects or facts in a config file.
   entries remain available in the collection but do not enter this selection.
   An ongoing project's start date is used; it is not assigned today's date.
   Do not hardcode or reorder this list in `Portfolio.tsx` or `content/index.md`.
+- **Browse by interest:** the home overview can show up to three entries from
+  the chosen interest in `src/projectFocus.ts`, in its shared editorial order.
+  The Projects archive uses the same membership, and a project can fit several
+  interests. Update the shared lists when a new or revised entry directly
+  supports an interest. Keep the default spotlight selection automatic.
 - **Selected cards:** title, description, dates, affiliation, tags, significance,
   and first `## Gallery` image come from the entry. A missing image leaves a
   text-only card. Correct the entry rather than making a home-only patch.
@@ -253,7 +258,9 @@ Use the existing preview process for visual checks; do not start another
 widths, including a narrow 320px layout for structural changes. Verify wrapped
 headings, shared image/text alignment, readable copy in both themes, link touch
 targets, and absence of horizontal overflow. Check entry modals, archive links,
-and photo expansion when changing their targets. If a milestone gains a photo,
+and photo expansion when changing their targets. When interest picks change,
+check both the default and focused selections, the Explore all projects link,
+and browser Back from the focused archive. If a milestone gains a photo,
 check its move into the photo grid. If newsletter behaviour changes, run its
 tests with recent, stale, cached, and fallback posts.
 

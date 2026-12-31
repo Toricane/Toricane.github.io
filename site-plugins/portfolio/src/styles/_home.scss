@@ -213,6 +213,9 @@ main.portfolio-home .portfolio-home-projects {
   flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
+  > .project-focus {
+    flex: 1 0 100%;
+  }
   .portfolio-home-projects__stats {
     margin: 0;
     dd {
@@ -235,6 +238,9 @@ main.portfolio-home .portfolio-home-projects {
 
 .portfolio-home .portfolio-home-projects__grid {
   gap: 36px clamp(18px, 2vw, 30px);
+  > [hidden] {
+    display: none;
+  }
   .portfolio-card > a,
   .portfolio-card[data-significance] > a {
     min-height: 0;
