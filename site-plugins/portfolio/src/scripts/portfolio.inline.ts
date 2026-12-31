@@ -19,6 +19,12 @@ import {
 import type { ProjectDiscoveryIndex } from "../projectDiscovery"
 import { evidenceLabels, readProjectEvidence, type ProjectEvidence } from "../projectEvidence"
 import { projectFocus, projectFocuses, readProjectFocus, type ProjectFocus } from "../projectFocus"
+import {
+  findProjectSnippet,
+  highlightSearchText,
+  type ProjectSnippet,
+  type SnippetSegment,
+} from "../projectSnippets"
 import { initializeTheme, type Theme } from "../theme"
 import { transitionTheme } from "../themeTransition"
 import { buildProjectTimeline, type ProjectTimelineInput } from "../projectTimeline"
@@ -898,11 +904,67 @@ const timelineLayoutCache = new WeakMap<
   }
 >()
 
+function appendHighlightedSegments(target: ParentNode, segments: readonly SnippetSegment[]) {
+  for (const segment of segments) {
+    if (!segment.match) {
+      target.append(document.createTextNode(segment.text))
+      continue
+    }
+    const mark = document.createElement("mark")
+    mark.className = "portfolio-search-snippet__mark"
+    mark.textContent = segment.text
+    target.append(mark)
+  }
+}
+
+function renderCardSnippet(card: HTMLElement, snippet: ProjectSnippet | null, timeline: boolean) {
+  const existing = card.querySelector<HTMLElement>("[data-search-snippet]")
+  if (!snippet) {
+    existing?.remove()
+    card.removeAttribute("data-has-snippet")
+    return
+  }
+  const el = existing ?? document.createElement("p")
+  el.className = "portfolio-search-snippet"
+  el.dataset.searchSnippet = ""
+  const inner = document.createElement("span")
+  inner.className = "portfolio-search-snippet__text"
+  appendHighlightedSegments(inner, snippet.segments)
+  el.replaceChildren(inner)
+  if (!existing) {
+    if (timeline) {
+      card.querySelector(".portfolio-project-timeline__card-body")?.append(el)
+    } else {
+      const body = card.querySelector(".portfolio-card__body")
+      const tags = body?.querySelector(".portfolio-tags")
+      if (tags) tags.before(el)
+      else body?.append(el)
+    }
+  }
+  card.setAttribute("data-has-snippet", "")
+}
+
+function renderInlineHighlight(
+  el: HTMLElement | null,
+  rawText: string,
+  segments: readonly SnippetSegment[] | null,
+  preserveFirstChild = false,
+) {
+  if (!el || !rawText) return
+  const prefix = preserveFirstChild ? el.firstElementChild : null
+  const fragment = document.createDocumentFragment()
+  if (prefix) fragment.append(prefix)
+  if (segments) appendHighlightedSegments(fragment, segments)
+  else fragment.append(document.createTextNode(rawText))
+  el.replaceChildren(fragment)
+}
+
 function refreshProjectTimeline(
   board: HTMLElement,
   cards: HTMLElement[],
   matchedSlugs: Set<string>,
   compact: boolean,
+  cardHeights?: ReadonlyMap<string, number>,
 ) {
   const source = board.dataset.timelineInputs || "[]"
   let cached = timelineLayoutCache.get(board)
@@ -911,13 +973,20 @@ function refreshProjectTimeline(
     cached = { source, inputs, original: buildProjectTimeline(inputs) }
     timelineLayoutCache.set(board, cached)
   }
-  const signature = JSON.stringify([compact, [...matchedSlugs].sort()])
+  const heightKey = cardHeights?.size
+    ? [...cardHeights.entries()].filter(([slug]) => matchedSlugs.has(slug)).sort()
+    : []
+  const signature = JSON.stringify([compact, [...matchedSlugs].sort(), heightKey])
   if (cached.signature === signature) return
   const { inputs, original } = cached
   const model = buildProjectTimeline(
     inputs.filter((input) => matchedSlugs.has(input.slug)),
     {
-      laneWidth: compact && original ? original.geometry.laneWidth * 0.5 : undefined,
+      laneWidth: compact ? 6 : undefined,
+      padX: compact ? 4 : undefined,
+      trailingGap: compact ? 11 : undefined,
+      nodeRadius: compact ? 3 : undefined,
+      cardHeights: heightKey.length ? cardHeights : undefined,
     },
   )
   const months = board.querySelector<HTMLElement>(".portfolio-project-timeline__months")!
@@ -995,11 +1064,24 @@ function refreshProjectTimeline(
     slot.className = "portfolio-project-timeline__card-slot"
     slot.dataset.month = month.key
     slot.style.gridRow = String(row + 1)
-    for (const track of model.tracks) {
-      if (track.bottomRow !== row) continue
+    const rowTracks = model.tracks.filter((track) => track.bottomRow === row)
+    const rowHasCustomHeight = rowTracks.some(
+      (track) => (cardHeights?.get(track.slug) ?? geometry.rowHeight) > geometry.rowHeight,
+    )
+    const padShare = rowTracks.length ? 6 / rowTracks.length : 0
+    for (const track of rowTracks) {
       const card = cardBySlug.get(track.slug)
       if (card) {
         card.classList.remove("is-active")
+        if (rowHasCustomHeight) {
+          const allocation = Math.max(
+            geometry.rowHeight,
+            cardHeights?.get(track.slug) ?? geometry.rowHeight,
+          )
+          card.style.flex = `0 0 ${allocation - padShare}px`
+        } else {
+          card.style.removeProperty("flex")
+        }
         const dot = card.querySelector<HTMLElement>(".portfolio-project-timeline__card-dot")
         if (dot) {
           dot.style.setProperty("--pt-color", track.color)
@@ -1114,12 +1196,31 @@ function wireCollectionFilters() {
   )
   const projectCards = items.filter((item) => item.matches(".portfolio-project-timeline__card"))
   let matchedSlugs = new Set<string>()
+  let timelineCardHeights = new Map<string, number>()
   let timelineDirty = true
 
   const galleryCards = gallery
     ? [...gallery.querySelectorAll<HTMLElement>("[data-portfolio-item]")]
     : []
   const cardSlugs = new Map(galleryCards.map((card) => [card, card.dataset.projectSlug ?? ""]))
+  const visibleCardCopy = new Map(
+    galleryCards.map((card) => {
+      const slug = cardSlugs.get(card)!
+      const title = card.querySelector("h2")?.textContent?.trim() ?? ""
+      const from = card.querySelector(".portfolio-card__from")?.textContent?.trim() ?? ""
+      const desc =
+        card.querySelector(".portfolio-card__body > p:not(.portfolio-card__from):not([data-search-snippet])")
+          ?.textContent?.trim() ?? ""
+      const tagsText = [...card.querySelectorAll(".portfolio-tags li")]
+        .map((li) => li.textContent?.trim() ?? "")
+        .join(" ")
+      return [
+        slug,
+        { title, desc, text: [title, from, desc, tagsText].filter(Boolean).join(" ") },
+      ]
+    }),
+  )
+  const cardInlineState = new WeakMap<HTMLElement, string>()
   const searchFields = new Map(
     galleryCards.map((card) => {
       const slug = cardSlugs.get(card)!
@@ -1190,7 +1291,13 @@ function wireCollectionFilters() {
 
   const updateVisibleTimeline = () => {
     if (!projectBoard || !timelineDirty || collection.dataset.view !== "timeline") return
-    refreshProjectTimeline(projectBoard, projectCards, matchedSlugs, compactTimeline.matches)
+    refreshProjectTimeline(
+      projectBoard,
+      projectCards,
+      matchedSlugs,
+      compactTimeline.matches,
+      timelineCardHeights,
+    )
     timelineDirty = false
   }
 
@@ -1321,6 +1428,9 @@ function wireCollectionFilters() {
       scoredQuery = query
     }
     matchedSlugs = new Set<string>()
+    timelineCardHeights = new Map<string, number>()
+    const snippets = new Map<string, ProjectSnippet | null>()
+    const snippetRowHeight = 104
 
     for (const item of items) {
       const slug = item.dataset.projectSlug ?? ""
@@ -1338,6 +1448,49 @@ function wireCollectionFilters() {
       // Author `display` rules beat the UA `[hidden]` stylesheet; force hide.
       if (match) item.style.removeProperty("display")
       else item.style.display = "none"
+      if (discovery && slug) {
+        let snippet: ProjectSnippet | null = null
+        if (match && query.trim() && entry?.passages?.length) {
+          if (snippets.has(slug)) {
+            snippet = snippets.get(slug) ?? null
+          } else {
+            const visible = visibleCardCopy.get(slug)
+            snippet = findProjectSnippet({
+              query,
+              slug: slug.replace(/^projects\//, ""),
+              visibleText: visible?.text ?? "",
+              visibleTitle: visible?.title ?? "",
+              passages: entry.passages,
+            })
+            snippets.set(slug, snippet)
+          }
+        }
+        const isTimelineCard = item.matches(".portfolio-project-timeline__card")
+        renderCardSnippet(item, snippet, isTimelineCard)
+        const inlineKey = match && query.trim() && !snippet ? query : ""
+        if (cardInlineState.get(item) !== inlineKey) {
+          cardInlineState.set(item, inlineKey)
+          const visible = visibleCardCopy.get(slug)
+          const titleEl = item.querySelector<HTMLElement>("h2")
+          const descEl = item.querySelector<HTMLElement>(
+            isTimelineCard
+              ? ".portfolio-project-timeline__card-body > p:not(.portfolio-card__from):not([data-search-snippet])"
+              : ".portfolio-card__body > p:not(.portfolio-card__from):not([data-search-snippet])",
+          )
+          renderInlineHighlight(
+            titleEl,
+            visible?.title ?? "",
+            inlineKey ? highlightSearchText(visible?.title ?? "", inlineKey, { abbreviate: true }) : null,
+            isTimelineCard,
+          )
+          renderInlineHighlight(
+            descEl,
+            visible?.desc ?? "",
+            inlineKey ? highlightSearchText(visible?.desc ?? "", inlineKey) : null,
+          )
+        }
+        if (match && snippet) timelineCardHeights.set(slug, snippetRowHeight)
+      }
       if (!match) continue
       if (slug) matchedSlugs.add(slug)
     }

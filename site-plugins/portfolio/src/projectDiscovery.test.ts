@@ -27,6 +27,9 @@ test("published evidence comes from usable artifacts and the populated notebook 
   assert.match(discovery.text, /Public description with an example/)
   assert.match(discovery.text, /Motor speed at different settings/)
   assert.doesNotMatch(discovery.text, /private source note|Gallery-only captions|§/)
+  assert.ok(discovery.passages.includes("Public description with an example."))
+  assert.ok(discovery.passages.includes("Motor speed at different settings."))
+  assert.ok(discovery.passages.every((passage) => !/private source note|Gallery-only captions|§/.test(passage)))
 })
 
 test("reference links and empty sections do not count as project artifacts", () => {

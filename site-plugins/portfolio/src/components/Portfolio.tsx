@@ -1145,9 +1145,20 @@ function projectDiscoveryIndex(files: PortfolioFile[]): ProjectDiscoveryIndex {
         [data.description, data.role, data.outcome].filter(Boolean).join(" "),
         discovery?.text,
       ].map((value) => normalizeProjectSearch(value ?? "")) as ProjectSearchFields
+      const passages = [
+        ...new Set(
+          [...(discovery?.passages ?? []), data.outcome, data.role]
+            .map((value) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : ""))
+            .filter(Boolean),
+        ),
+      ]
       return [
         cleanSlug(file),
-        { fields, evidence: discovery?.evidence.length ? discovery.evidence : undefined },
+        {
+          fields,
+          evidence: discovery?.evidence.length ? discovery.evidence : undefined,
+          passages: passages.length ? passages : undefined,
+        },
       ]
     }),
   )

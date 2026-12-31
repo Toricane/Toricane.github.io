@@ -60,7 +60,7 @@ export function collectionCompletion(input: string, phrases: readonly string[]):
   return ""
 }
 
-const commonWords = new Set(
+export const commonSearchWords = new Set(
   "a an are find for have in me of on projects show some that the to was were which with".split(
     " ",
   ),
@@ -92,7 +92,7 @@ export function projectSearch(query: string) {
   const phrase = ` ${normalized} `
   const tokenize = (value: string) => [...new Set(value.trim().split(" ").filter(Boolean))]
   const allTerms = tokenize(normalized)
-  const significant = allTerms.filter((term) => !commonWords.has(term))
+  const significant = allTerms.filter((term) => !commonSearchWords.has(term))
   const terms = significant.length ? significant : allTerms
 
   return (
@@ -122,7 +122,7 @@ export function projectSearch(query: string) {
       }
       if (!phrase.includes(` ${alias} `)) continue
       const remaining = tokenize(phrase.replace(` ${alias} `, " ")).filter(
-        (term) => !commonWords.has(term),
+        (term) => !commonSearchWords.has(term),
       )
       const remainderScore = scoreTerms(searchable, remaining)
       if (remainderScore !== undefined) score = Math.max(score ?? 0, 40 + remainderScore)

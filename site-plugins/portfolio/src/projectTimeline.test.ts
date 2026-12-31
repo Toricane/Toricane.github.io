@@ -58,6 +58,68 @@ test("shared-month cards have separate connections and repack after filtering", 
   assert.equal(model.segments.find((segment) => segment.slug === "a")!.y2, start.y)
 })
 
+test("per-card height overrides expand rows accurately and restore cleanly when cleared", () => {
+  const inputs = [
+    { slug: "a", title: "A", start: "2024-09-01", end: "2024-11-01" },
+    { slug: "b", title: "B", start: "2024-09-01", end: "2024-09-01" },
+  ]
+  const baseline = buildProjectTimeline(inputs)!
+  const expanded = buildProjectTimeline(inputs, {
+    cardHeights: new Map([["a", 116]]),
+  })!
+  const row = expanded.months.findIndex((month) => month.key === "2024/09")
+  // Row height grows by exactly 116 - 72 = 44px; marker row stays 36px.
+  assert.equal(expanded.geometry.rowHeights[row], baseline.geometry.rowHeights[row] + 44)
+  assert.equal(expanded.geometry.svgHeight, baseline.geometry.svgHeight + 44)
+
+  // Connector targets align with each card's exact center in the mixed-height stack.
+  const offset = expanded.geometry.rowOffsets[row]
+  const targetA = Number(
+    expanded.connectors.find((c) => c.slug === "a")!.path.match(/ V ([\d.]+)/)![1],
+  )
+  const targetB = Number(
+    expanded.connectors.find((c) => c.slug === "b")!.path.match(/ V ([\d.]+)/)![1],
+  )
+  const boxA = 116 - 3
+  const boxB = 72 - 3
+  assert.equal(targetA, offset + 3 + boxA / 2)
+  assert.equal(targetB, offset + 3 + boxA + 8 + boxB / 2)
+
+  // Clearing cardHeights restores exact baseline geometry.
+  assert.deepEqual(buildProjectTimeline(inputs, { cardHeights: new Map() }), baseline)
+})
+
+test("compact mobile options tighten the lane-to-card gutter while keeping multi-card connectors clear", () => {
+  const inputs = Array.from({ length: 4 }, (_, index) => ({
+    slug: `project-${index}`,
+    title: `Project ${index}`,
+    start: "2025-09-01",
+    end: index === 0 ? "2025-11-01" : "2025-09-01",
+  }))
+  const desktop = buildProjectTimeline(inputs)!
+  const mobile = buildProjectTimeline(inputs, {
+    laneWidth: 6,
+    padX: 4,
+    trailingGap: 11,
+    nodeRadius: 3,
+  })!
+
+  const desktopMaxX = Math.max(...desktop.nodes.map((node) => node.x))
+  const mobileMaxX = Math.max(...mobile.nodes.map((node) => node.x))
+  assert.equal(desktop.geometry.svgWidth - desktopMaxX, 35)
+  assert.equal(mobile.geometry.svgWidth - mobileMaxX, 14)
+  assert.ok(mobile.geometry.svgWidth < desktop.geometry.svgWidth)
+
+  // All multi-card connector bends stay clear of the rightmost lane's nodes and the card edge.
+  for (const connector of mobile.connectors) {
+    const match = connector.path.match(/ H ([\d.]+) V /)
+    assert.ok(match, connector.path)
+    const elbowX = Number(match[1])
+    assert.ok(elbowX > mobileMaxX + mobile.geometry.nodeRadius, connector.path)
+    assert.ok(elbowX < mobile.geometry.svgWidth, connector.path)
+  }
+})
+
 test("large same-month stacks keep dots compact and leaders do not share stretches", () => {
   const model = buildProjectTimeline(
     Array.from({ length: 5 }, (_, index) => ({

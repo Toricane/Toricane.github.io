@@ -396,18 +396,24 @@ function buildRowMetrics(
   gapHeight = DEFAULT_GAP_ROW_HEIGHT,
   // Keep in sync with .portfolio-project-timeline__card-slot gap.
   stackGap = 8,
+  cardHeights?: ReadonlyMap<string, number>,
 ): { rowHeights: number[]; rowOffsets: number[]; svgHeight: number } {
-  const starts = new Array(months.length).fill(0)
+  const rowTracks = Array.from({ length: months.length }, () => [] as ProjectTimelineTrack[])
   for (const track of tracks) {
-    if (track.bottomRow >= 0 && track.bottomRow < months.length) starts[track.bottomRow]++
+    if (track.bottomRow >= 0 && track.bottomRow < months.length) {
+      rowTracks[track.bottomRow].push(track)
+    }
   }
 
   const rowHeights = months.map((month, index) => {
     if (month.kind === "gap") return gapHeight
-    const count = starts[index]
-    if (count === 0) return Math.min(baseHeight, DEFAULT_MARKER_ROW_HEIGHT)
-    if (count === 1) return baseHeight
-    return count * baseHeight + (count - 1) * stackGap
+    const stack = rowTracks[index]
+    if (stack.length === 0) return Math.min(baseHeight, DEFAULT_MARKER_ROW_HEIGHT)
+    let total = 0
+    for (const track of stack) {
+      total += Math.max(baseHeight, cardHeights?.get(track.slug) ?? baseHeight)
+    }
+    return total + (stack.length - 1) * stackGap
   })
 
   const rowOffsets: number[] = []
@@ -443,9 +449,13 @@ export function buildProjectTimeline(
     rowHeight?: number
     laneWidth?: number
     padX?: number
+    /** Space after the rightmost lane's outer edge to the cards' left edge. Defaults to `padX + 20`. */
+    trailingGap?: number
     nodeRadius?: number
     /** Absolute month treated as "now" for ongoing rays (UTC). Defaults to current UTC month. */
     nowAbsolute?: number
+    /** Optional per-project row allocation height (e.g. cards showing search snippets). */
+    cardHeights?: ReadonlyMap<string, number>
   },
 ): ProjectTimelineModel | null {
   const now = options?.nowAbsolute ?? absoluteMonth(new Date())
@@ -477,8 +487,9 @@ export function buildProjectTimeline(
     svgWidth: 0,
     svgHeight: 0,
   }
-  // Leave some breathing room between the lanes and the cards.
-  geometry.svgWidth = geometry.padX * 2 + Math.max(1, laneCount) * geometry.laneWidth + 20
+  const trailingGap = options?.trailingGap ?? geometry.padX + 20
+  // Leave breathing room between the lanes and the cards.
+  geometry.svgWidth = geometry.padX + Math.max(1, laneCount) * geometry.laneWidth + trailingGap
 
   const tracks: ProjectTimelineTrack[] = projects.map((project) => {
     const lane = laneOf.get(project.slug) ?? 0
@@ -505,7 +516,14 @@ export function buildProjectTimeline(
   const colors = assignTimelineColors(tracks, inputs)
   for (const track of tracks) track.color = colors.get(track.slug)!
 
-  const metrics = buildRowMetrics(months, tracks, baseRowHeight)
+  const metrics = buildRowMetrics(
+    months,
+    tracks,
+    baseRowHeight,
+    DEFAULT_GAP_ROW_HEIGHT,
+    8,
+    options?.cardHeights,
+  )
   geometry.rowHeights = metrics.rowHeights
   geometry.rowOffsets = metrics.rowOffsets
   geometry.svgHeight = metrics.svgHeight
@@ -520,11 +538,15 @@ export function buildProjectTimeline(
   for (let row = 0; row < months.length; row++) {
     const stack = tracks.filter((track) => track.bottomRow === row)
     if (!stack.length) continue
-    // Match card-slot's 3px vertical padding, 8px gap, and equal flex heights.
-    const cardHeight = (geometry.rowHeights[row] - 6 - (stack.length - 1) * 8) / stack.length
+    // Match card-slot's 3px vertical padding, 8px gap, and per-card heights.
+    const padShare = 6 / stack.length
+    let cursorY = geometry.rowOffsets[row] + 3
     stack.forEach((track, index) => {
       const x = laneX(track.lane, geometry)
-      const cardY = geometry.rowOffsets[row] + 3 + index * (cardHeight + 8) + cardHeight / 2
+      const allocation = Math.max(baseRowHeight, options?.cardHeights?.get(track.slug) ?? baseRowHeight)
+      const cardHeight = allocation - padShare
+      const cardY = cursorY + cardHeight / 2
+      cursorY += cardHeight + 8
       const middle = (stack.length - 1) / 2
       // Keep starts clustered around the month label regardless of card height.
       // Small offsets separate horizontal leaders; cap the entire cluster at 16px.
@@ -533,7 +555,10 @@ export function buildProjectTimeline(
       startYBySlug.set(track.slug, startY)
       // Outer cards turn earlier. Mirrored bends occupy disjoint vertical spans,
       // letting the leaders fan outward without crossing each other in the gutter.
-      const elbowX = geometry.svgWidth - 6 - (Math.abs(index - middle) / Math.max(1, middle)) * 8
+      const elbowInset = trailingGap < 20 ? Math.min(6, Math.max(2.5, trailingGap * 0.22)) : 6
+      const elbowSpread = trailingGap < 20 ? Math.min(8, Math.max(4, trailingGap * 0.5)) : 8
+      const elbowX =
+        geometry.svgWidth - elbowInset - (Math.abs(index - middle) / Math.max(1, middle)) * elbowSpread
       connectors.push({
         slug: track.slug,
         color: track.color,
