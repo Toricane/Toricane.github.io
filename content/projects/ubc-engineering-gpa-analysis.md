@@ -4,7 +4,7 @@ description: "Python analysis comparing historical placement GPA charts across U
 date: "2026-01-26"
 modified: "2026-01-26"
 from: "Independent"
-significance: featured
+significance: standard
 tags:
   - Python
   - OpenCV

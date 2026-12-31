@@ -4,7 +4,7 @@ description: "Breadboard optical-feedback circuit measuring motor speed and adju
 date: 2026-11-04
 modified: 2026-12-06
 from: UBC Engineering Physics (ENPH 259)
-significance: featured
+significance: spotlight
 role: "I traced two wiring faults and used logic analyzer readings to calculate motor speed."
 outcome: "The motor stopped at the minimum setting. At the lowest and highest running speeds I recorded, it averaged about 160 RPM and 4,036 RPM over ten seconds each."
 tags:

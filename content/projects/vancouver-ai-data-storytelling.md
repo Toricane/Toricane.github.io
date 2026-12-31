@@ -4,7 +4,7 @@ description: "Survey data storytelling across 3D semantic maps, narrated roundta
 date: "2025-05-01"
 modified: "2025-10-01"
 from: "BC + AI Ecosystem Association / Rival Technologies"
-significance: spotlight
+significance: featured
 role: "Individual submissions: 3D semantic maps, narrated audio roundtables, and a Flask citation-retrieval app"
 outcome: "2nd place overall and $1,000 Hall of Fame prize across the four-round competition"
 tags:

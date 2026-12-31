@@ -11,7 +11,7 @@ I’m a second-year student interested in robotics and quantum computing. My pro
 
 I led the team behind [Handy Andy](/projects/handy-andy), a robotic hand that signs in response to speech. I also co-founded [Buildplate](/projects/buildplate), where users created 83 profiles and published 66 portfolios during my time there.
 
-Outside engineering, I taught chess to over 30 elementary students and [maintained the BC Junior Chess Association’s website](/projects/bcjca-website).
+Outside engineering, I taught chess to over 30 elementary students, [maintained the BC Junior Chess Association’s website](/projects/bcjca-website), and gave an [introductory AI talk at Ethos Lab](https://docs.google.com/presentation/d/1hqIkXxM7d3HsCxF2pgIKtf1zhf6jgkocSMiGMWkbe4Q/edit) in summer 2025.
 
 [Email](mailto:prajwal028@outlook.com) · [GitHub](https://github.com/Toricane) · [LinkedIn](https://linkedin.com/in/prajwal-prashanth)
 

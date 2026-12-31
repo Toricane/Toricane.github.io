@@ -3,7 +3,7 @@ title: "Itémon (2nd Place)"
 description: "Turns photos of everyday objects into collectible, battle-ready characters using Flask and Gemini."
 when: "2025/03"
 from: Scrapyard Vancouver
-significance: featured
+significance: standard
 tags:
   - hackathon
   - Second-Place

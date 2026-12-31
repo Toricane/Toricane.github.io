@@ -2,11 +2,11 @@
 title: "Handy Andy ASL Robotic Hand"
 description: "Our robotic hand formed American Sign Language (ASL) signs in response to spoken English."
 date: "2026-01-01"
-modified: "2026-04-01"
+modified: "2026-04-12"
 from: "Langara College"
 significance: spotlight
 role: "I led the team, built the pulley mechanism and hardware interface, and wrote the Arduino firmware."
-outcome: "The prototype moved the fingers gradually between signs."
+outcome: "The prototype demonstrated fingerspelling and a set of preset gestures triggered by speech."
 status: Prototype
 tags:
   - Robotics
@@ -21,15 +21,17 @@ Speech recognition gave us a sequence of signs. For each one, we knew where the 
 
 ## Role and constraints
 
-As project manager, I coordinated the work on speech recognition with my work on the hand. I built the hardware interface and the pulleys that moved the fingers.
+As project manager, I coordinated my teammates’ work on speech recognition and the browser interface with my work on the hand. I built the hardware interface and pulley mechanism and wrote the Arduino firmware. Each pose had to account for how far the physical linkage could bend or spread each finger.
 
 ## Process
 
-Servos pulled on the pulleys to bend the fingers. I wrote smoothing routines in C++ on the Arduino to ease the servos from one position to the next.
+I used nine normalized positions for each pose, covering four finger bends, three gaps between fingers, and two thumb movements. The firmware converted those positions to calibrated PWM values for the servos. I used cubic easing to start and finish each motion gently and added manual servo controls to the browser interface so we could adjust a pose without going through speech recognition.
+
+The browser could ask the Arduino which gestures it supported over serial. The Arduino sent back a `DONE` message when the timed move ended, giving the browser a way to pace a sequence of commands.
 
 ## Result
 
-Our prototype could move smoothly between ASL signs as it recognized spoken English.
+Our prototype formed ASL fingerspelling poses and preset gestures in response to recognized speech. The demo shows the physical hand in motion, and the firmware records how those motions were calibrated and sequenced.
 
 ## Reflection
 
@@ -42,6 +44,8 @@ Our prototype could move smoothly between ASL signs as it recognized spoken Engl
 ## Links
 
 - [Watch demo](https://youtu.be/tpppwLaiaT0)
+- [Team GitHub source](https://github.com/falldownstairs/Handy-Andy)
+- [Arduino firmware](https://github.com/falldownstairs/Handy-Andy/tree/f817e0896/arduinoConfig)
+- [Servo easing implementation](https://github.com/falldownstairs/Handy-Andy/commit/793f434fd)
 
-<!-- Sources: linkedin_export/projects.md, Handy Andy ASL Robotic Hand (Jan–Apr 2026).
-Review: Month-only bounds normalized to day 01 with user authorization. Gallery photo supplied by the user. -->
+<!-- Sources: linkedin_export/projects.md for the January start month and team role, falldownstairs/Handy-Andy for the April 12 firmware revision. Gallery photo supplied by the user. -->

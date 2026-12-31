@@ -4,7 +4,7 @@ description: Markdown-to-LaTeX tooling with live PDF preview, synchronized versi
 date: 2026-08-18
 modified: 2026-10-16
 from: Independent
-significance: standard
+significance: featured
 tags:
   - PowerShell
   - LaTeX

@@ -3,7 +3,7 @@ title: "Genimo"
 description: "Turns math and physics questions into explanatory animations using Gemini and Manim."
 when: "2025/01"
 from: nwHacks
-significance: featured
+significance: standard
 tags:
   - hackathon
   - In-Person
