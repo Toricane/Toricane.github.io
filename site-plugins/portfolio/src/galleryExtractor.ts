@@ -170,6 +170,9 @@ export default function GalleryExtractor() {
             file.data.galleryImages = images
             file.data.homeProjectStory = homeProjectStory(tree)
             const slug = file.data.slug
+            if (slug === "coverflow") {
+              file.data.unlisted = true
+            }
             if (
               typeof slug === "string" &&
               /^projects\/[^/]+$/.test(slug) &&

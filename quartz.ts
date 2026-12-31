@@ -2,7 +2,11 @@ import { Fragment, h } from "preact"
 import { componentRegistry } from "./quartz/components/registry"
 import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/config-loader"
 import { portfolioOgImage } from "./ogImage"
-import { PortfolioRss, createNewsletterPlugins } from "./site-plugins/portfolio/dist/index.js"
+import {
+  PortfolioRss,
+  PortfolioSitemap,
+  createNewsletterPlugins,
+} from "./site-plugins/portfolio/dist/index.js"
 
 // Must run before loadQuartzConfig so CustomOgImages picks up the override.
 componentRegistry.setOptionOverrides("@quartz-community/og-image", {
@@ -48,5 +52,7 @@ config.plugins.transformers.push(newsletter.transformer)
 config.plugins.emitters.push(newsletter.emitter)
 if (!config.plugins.emitters.some((plugin) => plugin.name === "PortfolioRss"))
   config.plugins.emitters.push(PortfolioRss())
+if (!config.plugins.emitters.some((plugin) => plugin.name === "PortfolioSitemap"))
+  config.plugins.emitters.push(PortfolioSitemap())
 export default config
 export const layout = await loadQuartzLayout()
