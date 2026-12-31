@@ -173,3 +173,51 @@ test("a parent starting after its child does not create a backwards relationship
   ])!
   assert.equal(model.branches.length, 0)
 })
+
+test("ongoing projects preserve hiatus pauses and milestone nodes up to now", () => {
+  const nowAbsolute = 2026 * 12 + 11 // 2026/12
+  const model = buildProjectTimeline(
+    [
+      {
+        slug: "ongoing-site",
+        title: "Ongoing Site",
+        start: "2024-03-21",
+        pauses: [
+          { pause: "2024-06-05", restart: "2025-08-19" },
+          { pause: "2026-05-19", restart: "2026-08-28" },
+        ],
+        nodes: ["2024-05-25", "2026-04-22", "2026-10-12"],
+      },
+    ],
+    { nowAbsolute },
+  )!
+
+  assert.deepEqual(
+    model.months.filter((m) => m.kind === "month").map((m) => m.key),
+    [
+      "2026/12",
+      "2026/10",
+      "2026/08",
+      "2026/05",
+      "2026/04",
+      "2025/08",
+      "2024/06",
+      "2024/05",
+      "2024/03",
+    ],
+  )
+  const pauseSegments = model.segments.filter((segment) => segment.style === "pause")
+  assert.equal(pauseSegments.length, 2)
+  assert.ok(
+    model.nodes.some((node) => node.kind === "start" && node.y === monthY(model, "2024/03")),
+  )
+  assert.ok(
+    model.nodes.some((node) => node.kind === "ongoing" && node.y === monthY(model, "2026/12")),
+  )
+  for (const milestone of ["2024/05", "2026/04", "2026/10"]) {
+    assert.ok(
+      model.nodes.some((node) => node.kind === "start" && node.y === monthY(model, milestone)),
+      `Expected milestone node at ${milestone}`,
+    )
+  }
+})

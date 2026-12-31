@@ -237,7 +237,10 @@ function normalizeMilestones(
   return milestones.sort((a, b) => a - b)
 }
 
-function normalizeProjects(inputs: ProjectTimelineInput[]): NormalizedProject[] {
+function normalizeProjects(
+  inputs: ProjectTimelineInput[],
+  nowAbsolute: number,
+): NormalizedProject[] {
   const normalized: NormalizedProject[] = []
 
   for (const input of inputs) {
@@ -246,7 +249,7 @@ function normalizeProjects(inputs: ProjectTimelineInput[]): NormalizedProject[] 
     const startAbsolute = absoluteMonth(startDate)
     const endDate = parseDate(input.end)
     const ongoing = !endDate
-    const endAbsolute = endDate ? absoluteMonth(endDate) : startAbsolute
+    const endAbsolute = endDate ? absoluteMonth(endDate) : Math.max(startAbsolute, nowAbsolute)
     const parent = typeof input.parent === "string" ? input.parent.trim() : ""
     const series = typeof input.series === "string" ? input.series.trim() : ""
     const tip = Math.max(startAbsolute, endAbsolute)
@@ -445,29 +448,11 @@ export function buildProjectTimeline(
     nowAbsolute?: number
   },
 ): ProjectTimelineModel | null {
-  const projects = normalizeProjects(inputs)
+  const now = options?.nowAbsolute ?? absoluteMonth(new Date())
+  const projects = normalizeProjects(inputs, now)
   if (!projects.length) return null
 
   applySeriesParents(projects)
-
-  const now = options?.nowAbsolute ?? absoluteMonth(new Date())
-
-  for (const project of projects) {
-    if (project.ongoing) {
-      const tip = Math.max(project.endAbsolute, now)
-      project.endAbsolute = tip
-      project.spans = buildSpans(
-        project.startAbsolute,
-        tip,
-        project.spans
-          .filter((span) => span.kind === "pause")
-          .map((span) => ({ pause: span.startAbsolute, restart: span.endAbsolute })),
-      )
-      project.milestoneAbsolutes = project.milestoneAbsolutes.filter(
-        (absolute) => absolute >= project.startAbsolute && absolute <= tip,
-      )
-    }
-  }
 
   const months = buildPackedMonths(projects)
   if (!months.length) return null

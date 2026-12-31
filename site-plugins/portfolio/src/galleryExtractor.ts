@@ -1,6 +1,6 @@
 import fs from "node:fs/promises"
 import path from "node:path"
-import { applyPortfolioDates } from "./dates"
+import { applyPortfolioDates, stripSynthesizedModified } from "./dates"
 import { hideContentDebt } from "./contentDebt"
 import { loadThumbnailColor } from "./thumbnailColor"
 import { imageVariant } from "./imageVariant"
@@ -154,9 +154,13 @@ export default function GalleryExtractor() {
         () => {
           return (
             tree: Parameters<typeof hideContentDebt>[0],
-            file: { data: Record<string, unknown> },
+            file: { value?: string | Buffer; data: Record<string, unknown> },
           ) => {
             hideContentDebt(tree)
+            stripSynthesizedModified(
+              file.value,
+              file.data.frontmatter as Record<string, unknown> | undefined,
+            )
             applyPortfolioDates(file.data)
           }
         },

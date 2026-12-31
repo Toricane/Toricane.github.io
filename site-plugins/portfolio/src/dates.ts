@@ -72,6 +72,23 @@ type DateBucket = {
 }
 
 /**
+ * `@quartz-community/note-properties` fills missing `modified` with `created`/`date`.
+ * Remove that synthesized value when raw Markdown frontmatter omitted `modified`,
+ * so ongoing projects (which intentionally omit `modified`) stay open-ended.
+ */
+export function stripSynthesizedModified(
+  rawMarkdown: string | Buffer | undefined,
+  frontmatter: Record<string, unknown> | undefined,
+): void {
+  if (!frontmatter || frontmatter.modified === undefined || !rawMarkdown) return
+  const text = typeof rawMarkdown === "string" ? rawMarkdown : rawMarkdown.toString("utf8")
+  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
+  if (!match) return
+  if (/^[ \t]*(?:modified|lastmod|updated|last-modified)[ \t]*:/im.test(match[1])) return
+  delete frontmatter.modified
+}
+
+/**
  * Overwrite Quartz `file.data.dates` so scrapers / RSS / sitemap use portfolio time,
  * not git/filesystem (build day). Month-only entries → last day of `when` month.
  */

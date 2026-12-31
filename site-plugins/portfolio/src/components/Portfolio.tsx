@@ -2537,7 +2537,6 @@ function SiteFooter() {
       <span>© {new Date().getFullYear()} Prajwal Prashanth</span>
       <nav aria-label="Footer navigation">
         <a href="mailto:prajwal028@outlook.com">Email</a>
-        <a href="/projects/this-website">How this site works</a>
         <a href="/index.xml">RSS</a>
         <ResumeLink>Resume</ResumeLink>
         <a href="https://github.com/Toricane">GitHub</a>
