@@ -290,6 +290,9 @@
 .archive-interest {
   flex: none;
 }
+.archive-interest-chips {
+  display: none;
+}
 .archive-filters {
   flex: none;
   position: relative;
@@ -486,6 +489,75 @@
     padding-inline: 11px;
     gap: 6px;
   }
+  .archive-interest {
+    display: none;
+  }
+  .archive-interest-chips {
+    position: relative;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-inline-size: 0;
+    padding-block: 2px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    &[data-scroll-right]:not([data-scroll-left]) {
+      mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+    }
+    &[data-scroll-left]:not([data-scroll-right]) {
+      mask-image: linear-gradient(90deg, transparent, black 20px);
+    }
+    &[data-scroll-left][data-scroll-right] {
+      mask-image: linear-gradient(
+        90deg,
+        transparent,
+        black 20px,
+        black calc(100% - 28px),
+        transparent
+      );
+    }
+    button {
+      flex: none;
+      min-block-size: 36px;
+      padding-inline: 12px;
+      border: 1px solid var(--portfolio-rule);
+      border-radius: var(--portfolio-radius);
+      background: var(--portfolio-panel);
+      color: var(--portfolio-steel);
+      font: 500 0.8125rem/1 var(--bodyFont);
+      white-space: nowrap;
+      cursor: pointer;
+      transition:
+        border-color 140ms ease,
+        background-color 140ms ease,
+        color 140ms ease;
+      &:hover:not([aria-pressed="true"]) {
+        color: var(--portfolio-frost);
+        background: var(--portfolio-raised);
+        border-color: var(--portfolio-copper-soft);
+      }
+      &[aria-pressed="true"] {
+        color: var(--portfolio-on-accent);
+        background: var(--portfolio-copper);
+        border-color: var(--portfolio-copper);
+        font-weight: 600;
+      }
+      &:focus-visible {
+        outline: 2px solid var(--portfolio-copper-soft);
+        outline-offset: -2px;
+      }
+    }
+  }
+  .archive-interest-intro {
+    margin-block-start: 6px;
+    font-size: 0.8125rem;
+  }
   .archive-controls__view {
     grid-column: 1 / -1;
     margin-inline-start: 0;
@@ -493,17 +565,15 @@
     gap: 8px;
     .portfolio-view-toggle {
       padding: 2px;
+      min-block-size: 40px;
       flex: none;
       margin-inline-start: auto;
     }
     [data-view-mode] {
-      min-block-size: 38px;
-      padding-inline: 10px;
-      font-size: 0.75rem;
+      min-block-size: 34px;
+      padding-inline: 12px;
+      font-size: 0.8125rem;
     }
-  }
-  .archive-interest {
-    grid-column: 1 / -1;
   }
   .archive-sort {
     min-inline-size: 0;
@@ -512,20 +582,21 @@
       display: none;
     }
     select {
+      min-block-size: 40px;
       max-inline-size: 100%;
-      padding-inline: 9px 26px;
-      background-position: right 8px center;
-      font-size: 0.75rem;
+      padding-inline: 11px 28px;
+      background-position: right 9px center;
+      font-size: 0.8125rem;
       &:dir(rtl) {
-        background-position: left 8px center;
-        padding-inline: 26px 9px;
+        background-position: left 9px center;
+        padding-inline: 28px 11px;
       }
     }
   }
   .archive-controls__results {
-    min-block-size: 28px;
-    margin-block-start: 8px;
-    padding-block-end: 10px;
+    min-block-size: 26px;
+    margin-block-start: 6px;
+    padding-block-end: 8px;
   }
   .archive-active-filters button,
   .archive-reset {
@@ -540,21 +611,18 @@
     max-inline-size: 100%;
   }
 }
-@media (max-width: 380px) {
-  .archive-search {
-    grid-column: 1 / -1;
+@media (max-width: 359px) {
+  .archive-controls__view [data-view-mode] {
+    padding-inline: 9px;
+    font-size: 0.75rem;
   }
-  [data-portfolio-collection="projects"] .archive-controls__toolbar {
-    grid-template-columns: auto minmax(0, 1fr);
-    .archive-interest {
-      grid-column: 2;
-      > span {
-        display: none;
-      }
-      select {
-        width: 100%;
-        font-size: 0.875rem;
-      }
+  .archive-sort select {
+    padding-inline: 9px 25px;
+    background-position: right 8px center;
+    font-size: 0.75rem;
+    &:dir(rtl) {
+      background-position: left 8px center;
+      padding-inline: 25px 9px;
     }
   }
 }

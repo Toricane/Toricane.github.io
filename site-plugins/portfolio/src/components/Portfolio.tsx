@@ -1099,10 +1099,28 @@ function ProjectFocusControl({
   )
   if (!home) {
     return (
-      <label class="archive-interest" data-project-focus-control hidden>
-        <span>Interest</span>
-        {select}
-      </label>
+      <>
+        <label class="archive-interest" data-project-focus-control hidden>
+          <span>Interest</span>
+          {select}
+        </label>
+        <div
+          class="archive-interest-chips"
+          data-project-focus-chips
+          role="group"
+          aria-label="Filter by interest"
+          hidden
+        >
+          <button type="button" data-project-focus-option="" aria-pressed="true">
+            All
+          </button>
+          {available.map((focus) => (
+            <button type="button" data-project-focus-option={focus} aria-pressed="false">
+              {projectFocus[focus].label}
+            </button>
+          ))}
+        </div>
+      </>
     )
   }
   return (

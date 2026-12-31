@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
+import path from "node:path"
 import test from "node:test"
 import { fromHtml } from "hast-util-from-html"
+import * as sass from "sass"
 import { collectProjectDiscovery } from "./projectDiscovery"
 import { projectFocus, projectFocuses } from "./projectFocus"
 
@@ -53,4 +55,18 @@ test("interest picks reference distinct project notes and allow overlapping inte
   assert.deepEqual(projectFocuses("handy-andy"), ["embedded", "accessibility", "leadership"])
   assert.deepEqual(projectFocuses("forgex-trading"), ["software", "data", "leadership"])
   assert.deepEqual(projectFocuses("unknown"), [])
+})
+
+test("compiled styles show interest chips on mobile and hide the mobile interest select", () => {
+  const scssPath = path.resolve(import.meta.dirname, "styles", "portfolio.scss")
+  const { css } = sass.compile(scssPath)
+  assert.match(css, /\.archive-interest-chips\s*\{\s*display:\s*none;?\s*\}/)
+  assert.match(
+    css,
+    /@media\s*\(max-width:\s*900px\)[\s\S]*?\.archive-interest\s*\{\s*display:\s*none;?\s*\}/,
+  )
+  assert.match(
+    css,
+    /@media\s*\(max-width:\s*900px\)[\s\S]*?\.archive-interest-chips\s*\{[^}]*display:\s*flex[^}]*overflow-x:\s*auto/,
+  )
 })

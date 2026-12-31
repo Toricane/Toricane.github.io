@@ -776,13 +776,70 @@ function wireProjectFocus(root: HTMLElement) {
   if (!control) return
   const select = control.querySelector<HTMLSelectElement>("[data-project-focus]")!
   const intro = root.querySelector<HTMLElement>("[data-project-focus-intro]")!
+  const chipGroup = root.querySelector<HTMLElement>("[data-project-focus-chips]")
+  const chips = chipGroup
+    ? [...chipGroup.querySelectorAll<HTMLButtonElement>("[data-project-focus-option]")]
+    : []
   control.hidden = false
+  if (chipGroup) chipGroup.hidden = false
+
+  const updateEdges = () => {
+    if (!chipGroup) return
+    const overflow = chipGroup.scrollWidth - chipGroup.clientWidth
+    const left = overflow > 2 && chipGroup.scrollLeft > 2
+    const right = overflow > 2 && chipGroup.scrollLeft < overflow - 2
+    chipGroup.toggleAttribute("data-scroll-left", left)
+    chipGroup.toggleAttribute("data-scroll-right", right)
+  }
+
+  const onChipClick = (event: Event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>(
+      "[data-project-focus-option]",
+    )
+    if (!button || !chipGroup?.contains(button)) return
+    const value = button.dataset.projectFocusOption ?? ""
+    const next = value && select.value === value ? "" : value
+    if (select.value === next) return
+    select.value = next
+    select.dispatchEvent(new Event("change"))
+  }
+
+  chipGroup?.addEventListener("click", onChipClick)
+  chipGroup?.addEventListener("scroll", updateEdges, { passive: true })
+  if (chipGroup) {
+    window.addEventListener("resize", updateEdges, { passive: true })
+    updateEdges()
+  }
+
   return {
     select,
     update(focus?: ProjectFocus) {
-      select.value = focus ?? ""
+      const value = focus ?? ""
+      select.value = value
+      for (const chip of chips) {
+        const active = (chip.dataset.projectFocusOption ?? "") === value
+        chip.setAttribute("aria-pressed", String(active))
+        if (active && chipGroup && chipGroup.clientWidth > 0) {
+          if (!value) {
+            chipGroup.scrollLeft = 0
+          } else {
+            const left = chip.offsetLeft
+            const right = left + chip.offsetWidth
+            const pad = 16
+            if (left < chipGroup.scrollLeft) chipGroup.scrollLeft = Math.max(0, left - pad)
+            else if (right > chipGroup.scrollLeft + chipGroup.clientWidth)
+              chipGroup.scrollLeft = right - chipGroup.clientWidth + pad
+          }
+        }
+      }
+      updateEdges()
       const text = focus ? projectFocus[focus].intro : ""
       if (intro.textContent !== text) intro.textContent = text
+    },
+    cleanup() {
+      chipGroup?.removeEventListener("click", onChipClick)
+      chipGroup?.removeEventListener("scroll", updateEdges)
+      if (chipGroup) window.removeEventListener("resize", updateEdges)
     },
   }
 }
@@ -826,6 +883,7 @@ function wireHomeProjectFocus() {
   document.addEventListener("portfolio:discoveryrestore", restore)
   ;(window as CleanupWindow).addCleanup?.(() => {
     control.select.removeEventListener("change", change)
+    control.cleanup()
     document.removeEventListener("portfolio:discoveryrestore", restore)
   })
 }
@@ -1520,6 +1578,7 @@ function wireCollectionFilters() {
     featured.removeEventListener("change", onHighlight)
     topic.removeEventListener("change", onTopic)
     focusControl?.select.removeEventListener("change", onFocus)
+    focusControl?.cleanup()
     for (const input of evidenceInputs) input.removeEventListener("change", onEvidence)
     activeFilters.removeEventListener("click", onRemove)
     reset.removeEventListener("click", onReset)
