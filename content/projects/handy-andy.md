@@ -41,7 +41,7 @@ Our prototype could move smoothly between ASL signs as it recognized spoken Engl
 
 ## Links
 
-- [Label](https://example.com)
+- [Watch demo](https://youtu.be/tpppwLaiaT0)
 
 <!-- Sources: linkedin_export/projects.md, Handy Andy ASL Robotic Hand (Jan–Apr 2026).
-Review: Month-only bounds normalized to day 01 with user authorization. Gallery photo supplied by the user. No public code/demo URL was found; add a verified link. -->
+Review: Month-only bounds normalized to day 01 with user authorization. Gallery photo supplied by the user. -->

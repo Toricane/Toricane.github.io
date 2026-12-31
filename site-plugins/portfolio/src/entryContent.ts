@@ -19,7 +19,7 @@ function actionPriority(anchor: Element): number | undefined {
 }
 
 /** Extract the strongest actions from the HTML clone. The Markdown export uses the source tree. */
-export function extractProjectActions(tree: Root): Element[] {
+export function extractProjectActions(tree: Root, award = false): Element[] {
   const nodes = tree.children
   const start = nodes.findIndex(
     (node) => node.type === "element" && node.tagName === "h2" && node.properties.id === "links",
@@ -42,7 +42,8 @@ export function extractProjectActions(tree: Root): Element[] {
     const content = child.tagName === "p" ? child.children : [child]
     const [anchor] = content
     if (content.length !== 1 || anchor.type !== "element" || anchor.tagName !== "a") continue
-    const priority = actionPriority(anchor)
+    if (award && !/^valedictorian speech$/i.test(homeText(anchor).trim())) continue
+    const priority = award ? 1 : actionPriority(anchor)
     if (priority !== undefined && !candidates.has(priority))
       candidates.set(priority, { item, anchor })
   }

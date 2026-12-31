@@ -42,6 +42,6 @@ Due to winning both races, each individual in our team achieved a 4% bonus added
 
 ## Links
 
-- [Label](https://example.com)
+- [Watch demo](https://youtu.be/iZidsppJ-2M)
 
 <!-- Content enrichment sources: resume.md; linkedin_export/projects.md and posts.md; linked repository README and/or Devpost story. -->

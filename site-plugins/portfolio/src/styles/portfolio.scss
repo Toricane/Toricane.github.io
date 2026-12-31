@@ -4945,11 +4945,14 @@ body:has(main.portfolio-home) {
 .portfolio-demo {
   width: 100%;
 }
-.portfolio-demo summary {
-  cursor: pointer;
-  color: var(--portfolio-copper-soft);
-  padding-block: 0.7rem;
-  font-weight: 600;
+.portfolio-entry-cover.portfolio-demo {
+  min-width: 0;
+  align-self: center;
+
+  iframe {
+    height: auto;
+    border-radius: var(--portfolio-radius-lg);
+  }
 }
 .portfolio-demo iframe,
 .portfolio-reading video,

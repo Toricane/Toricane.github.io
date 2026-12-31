@@ -20,3 +20,7 @@ tags:
 ![Valedictorian Certificate](/assets/tab-panels/valedictorian_certificate.webp)
 
 ![Certificate from MP](/assets/tab-panels/mp_valedictorian_certificate.webp)
+
+## Links
+
+- [Valedictorian speech](https://youtu.be/u0_sOrrn7fo)

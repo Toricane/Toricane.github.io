@@ -483,4 +483,4 @@ Use an optional `status` in frontmatter for time-sensitive context such as “Ar
 
 Use `## Engineering notebook` with descriptive level-three headings for measurements, dated sketches or build notes. The entry gets a Notebook shortcut and a section index when there are multiple subsections. Keep original photos next to the relevant notes.
 
-Under Links, use `[Demo video](https://www.youtube.com/watch?v=VIDEO_ID)` with the published video ID. A promoted YouTube demo keeps its external link and only loads the privacy-enhanced embed on request. Closing it unloads the player.
+Under Links, use `[Demo video](https://www.youtube.com/watch?v=VIDEO_ID)` with the published video ID. A promoted YouTube demo or valedictorian speech replaces the entry cover with a lazy-loaded privacy-enhanced player. The photo stays in the Gallery. Without JavaScript or a cover, the direct link remains available.

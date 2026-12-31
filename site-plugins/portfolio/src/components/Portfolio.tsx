@@ -1906,7 +1906,7 @@ function EntryHeading({ fileData, tree }: QuartzComponentProps) {
   const period = displayDate(data)
 
   // renderPage provides a per-page clone; modals fetch this same rendered HTML.
-  const actions = section === "projects" ? extractProjectActions(tree as Root) : []
+  const actions = extractProjectActions(tree as Root, section === "awards")
   const showLinksJump = hasLinksSection(tree as Root)
   const notebook = (tree as Root).children.some(
     (n) => n.type === "element" && n.properties.id === "engineering-notebook",

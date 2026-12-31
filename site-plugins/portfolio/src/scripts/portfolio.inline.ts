@@ -641,38 +641,31 @@ function enhanceEntryLinks(root: ParentNode) {
   }
 }
 
-// Keep the original link available if embeds are blocked. No third-party
-// requests until the visitor asks to play the demonstration.
+// The static link remains available without JavaScript.
 function enhanceDemos(root: ParentNode) {
   const summary = root.querySelector(".portfolio-entry-summary")
-  if (!summary || summary.querySelector(".portfolio-demo")) return
+  const cover = summary?.parentElement?.querySelector(".portfolio-entry-cover")
+  if (!summary || !cover || cover.classList.contains("portfolio-demo")) return
   const link = [...summary.querySelectorAll<HTMLAnchorElement>(".portfolio-entry-actions a")].find(
     (a) =>
-      /demo/i.test(a.textContent || "") && /^(www\.)?youtube\.com$|^youtu\.be$/.test(a.hostname),
+      /demo|valedictorian speech/i.test(a.textContent || "") && /^(www\.)?youtube\.com$|^youtu\.be$/.test(a.hostname),
   )
   if (!link) return
   const url = new URL(link.href)
   const id = url.hostname === "youtu.be" ? url.pathname.slice(1) : url.searchParams.get("v")
   if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) return
-  const details = document.createElement("details")
-  details.className = "portfolio-demo"
-  const toggle = document.createElement("summary")
-  toggle.textContent = "Watch demo here"
-  details.append(toggle)
-  details.addEventListener("toggle", () => {
-    if (!details.open) {
-      details.querySelector("iframe")?.remove()
-      return
-    }
-    const frame = document.createElement("iframe")
-    frame.src = "https://www.youtube-nocookie.com/embed/" + id
-    frame.title = (summary.querySelector("h1")?.textContent || "Project") + " demo"
-    frame.allowFullscreen = true
-    frame.referrerPolicy = "strict-origin-when-cross-origin"
-    details.append(frame)
-  })
-  link.textContent = "YouTube ↗"
-  summary.append(details)
+  const kind = /speech/i.test(link.textContent || "") ? "speech" : "demo"
+  const player = document.createElement("iframe")
+  player.loading = "lazy"
+  player.src = "https://www.youtube-nocookie.com/embed/" + id
+  player.title = (summary.querySelector("h1")?.textContent || "Video") + " " + kind
+  player.allowFullscreen = true
+  player.referrerPolicy = "strict-origin-when-cross-origin"
+  cover.classList.add("portfolio-demo")
+  cover.replaceChildren(player)
+  const actions = link.closest(".portfolio-entry-actions")
+  link.remove()
+  if (actions && !actions.querySelector("a")) actions.remove()
 }
 
 function enhanceEntryContent(root: ParentNode = document) {
