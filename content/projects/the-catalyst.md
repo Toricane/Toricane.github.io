@@ -26,6 +26,8 @@ The Catalyst explores how a mentor can retain context across conversations and c
 
 Short-term context and synthesized long-term memory inform different mentoring modes. Function calls update goals, logs, and streaks; a CLōD model path falls back to Gemini through LiteLLM. The interface displays ritual history and momentum statistics.
 
+At my October 10, 2025 workshop at Ethos Lab, I walked through how I used AI to brainstorm, plan, and build The Catalyst. [See the walkthrough on slide 17 (PDF)](/assets/ethos-lab-how-to-get-the-most-out-of-ai-2025-10-10.pdf#page=17).
+
 ## Result
 
 Implemented a locally runnable mentoring application with documented retry, quota, and fallback behavior.
